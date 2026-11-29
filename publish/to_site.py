@@ -43,6 +43,7 @@ MODELS = {
             "ui/urlstate.js": "ui/urlstate.js",
             "ui/controls.js": "ui/controls.js",
             "ui/deck-embed.js": "ui/deck-embed.js",
+            "ui/qr.js": "ui/qr.js",
         },
         "page": "d2_across/buttress.html",
         "methods": "d2_across/buttress_methods.html",

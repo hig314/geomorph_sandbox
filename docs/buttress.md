@@ -132,6 +132,28 @@ and from the deck's synced copy: `deck:ready` on load, an animated step from 300
 and to 0 m, the view sent back, fingerprint equal to Python's. Not tested: the deck editor's
 paste and Use, a 4:3 slide (the page should fit by height), a published deck.
 
+## A QR code of the view, and a phone layout (2026-11-28, the user's request)
+
+**QR code** (button under the view tools; *QR* on a phone): a dialog with a QR code of a
+link to the current view, the link itself, *Copy link* and *Save SVG*. The link carries only
+the values that differ from the defaults (`url.query(state, true)` in `ui/urlstate.js`;
+`read()` fills in the rest), so the default view is the bare address and the code stays
+coarse; the controls' visibility is left out. The dialog is `ui/qr.js` (shared, any tier can
+call `GS.ui.qr.show(url)`); the encoder is qrcode-generator 1.4.4 (MIT) from cdn.jsdelivr.net,
+error correction M. A link to localhost or a file is flagged, since a phone cannot open it.
+Checked: a code decoded by the browser's BarcodeDetector returns the exact link.
+
+**Phone** (`body.mobile`): a screen under 700 px wide, or a touch screen under 500 px tall
+(a phone held sideways); `?mobile=1` / `?mobile=0` force it (not kept in the URL); never in
+an embed. The user found the full page loads on a phone but the text takes over and the
+subtitles of different lengths push the figures down by different amounts. Pared down to:
+the title and one sentence with a Methods link; one plot of FS against the ice surface for
+all three landslides (line style: topple solid, rotation dashed, translation dotted, named
+at the right end, dots at the current ice); the three sections stacked, each under a
+one-line title and its FS (no subtitles, so nothing shifts); and fixed at the foot of the
+screen Deglaciate, Reset, QR and sliders for the ice surface and the water. Everything else
+(parameters, Equalize, the FS-water row, the footer) is the full page's.
+
 ## Published at landslidescience.org/models/buttressed-failure-style/ (2026-11-28)
 
 The user chose the site path `/models/` for sandbox models and the name
