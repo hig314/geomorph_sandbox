@@ -119,9 +119,11 @@ out takes the defaults.
 **Copy for a deck** puts this view on the clipboard as a live element, `{type: "live", src:
 <this page>?embed=1&<view>, states: [<view>], x: 0, y: 0, w: 1920, h: 1080}`, with the
 controls hidden. Paste it on a slide in the deck editor; pasting another view onto the selected
-figure adds it as the next step. `src` is the address the page was opened from. For a copy
-inside the deck's folder (works offline, frozen at a version), `Presentation/tools/sync_live.sh`
-now copies `d2_across/` as well, with D3 from the deck's `vendor/`. The script tags carry
+figure adds it as the next step. `src` is the address the page was opened from, so copy from
+the site's page (landslidescience.org/models/buttressed-failure-style/, below): decks frame
+that one public copy. (A copy inside each deck's folder via `Presentation/tools/sync_live.sh`
+was tried and dropped the same day in favour of `/models/`; it would be the route only if a
+deck must work offline.) The script tags carry
 `?v=2` so a deck or browser holding an old `ui/urlstate.js` cannot pair it with the new page
 (the shared file gained `read(search)` and `query(state)`).
 
