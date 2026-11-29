@@ -223,6 +223,36 @@ link. Landslide laws (Bishop slices) go into `core/laws.js` with d2_across. Even
 a static copy inside landslidescience.org, under that site's own dev → test → approve →
 deploy rule.
 
+### Buttressed valley wall (`d2_across/buttress.html`, 2026-11-28)
+
+The first d2_across content, a rough-out at the user's request: how glacial buttressing
+affects planar, rotational and toppling failure of a rock wall. It is rigid limit equilibrium
+with explicit friction. The ice load is the effective pressure p_e = P_i − P_w normal to the
+exposed rock. Water permeates the rock hydrostatically, so rock below the water table carries
+its buoyant weight. FS curves
+against ice height and against water pressure, and a Deglaciate sweep. Python mirror
+(`py/test_buttress.py`); JS fingerprint equals Python. Methods, findings and open
+choices are in `docs/buttress.md`. By default each mode is one presumed (fixed) landslide and the ice is
+varied around it, the user's base case. A switch re-searches the critical surface at every
+ice level, where partial ice barely raises FS because the weakest surface moves above the ice.
+The failure angles (β, circle chord angle, ψ_b) are tuned so all three toe-at-the-base
+surfaces have FS 2.5 with ice to the crest (a target slider and "Tune angles" button). Default
+conditions (user): face 45°, water at 80 % of the ice overburden, toppling joints at 80° into
+the slope, no tension crack, the steep root of each angle. Toppling then loses its buttress
+fastest on deglaciation (FS < 1 below ~450 m of ice); planar ends at FS 1.01 ice-free,
+rotational 1.29. The page is Tufte-style small multiples, three columns (flexural topple,
+rotation, translation), each landslide dark against the other two in grey. It has locked/free
+toggles on every parameter and an Equalize button (Levenberg–Marquardt over the free
+parameters, validated in Python). Flexural is the default toppling mode, ψ_b 23.59°.
+"Save SVG" exports the figure; `d2_across/buttress_methods.html` is the full methods page with
+references (verified 2026-11-28 except two flagged in `docs/buttress.md`). One friction angle
+φ = 35° for the rock in all three modes (user), on the shared panel; angles retuned: chord
+44.59°, ψ_b 23.09°, β 38.14°. 60 checks. Hide controls (H) and a rows choice for a clean figure;
+`?embed=1` makes it a deck slide on the Presentation project's protocol (`ui/deck-embed.js`,
+views are the query string, ice changes animate), and "Copy for a deck" gives a live element
+to paste in the deck editor (`docs/buttress.md`). Published to landslidescience.org as
+`/models/buttressed-failure-style/` by `publish/to_site.py` (from the committed sandbox).
+
 ### Limits to relief (`relief_limit/`, 2026-11-21 to 2026-11-24)
 
 A seven-step animated 16:9 figure of relief against time, R(t), below d1 on the ladder:
