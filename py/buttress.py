@@ -48,7 +48,7 @@ FSMAX = 10.0
 
 DEFAULTS = dict(
     Hw=600.0, alpha=45.0, rho_r=2700.0, rho_i=917.0, rho_w=1000.0,
-    zi=300.0, fw=0.8,
+    zi=600.0, fw=0.8,  # ice to the crest, as the JS default
     beta=38.14, cj=100e3, phij=35.0, crack=False,
     cm=400e3, phim=35.0,
     delta=80.0, psib=23.09, tcol=15.0, zt=0.0, phid=35.0, phip=35.0, topMode="flexural", sigt=1e6,

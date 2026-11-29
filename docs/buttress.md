@@ -168,6 +168,8 @@ Lower targets therefore have no planar or rotational solution, which the page re
 - no tension crack, for simplicity: the planar joint runs from the toe to the bench, and
   the crack controls are hidden (still settable through the URL)
 - the steep root for each angle (agreed with the user)
+- the page opens with the ice at the crest (z_i = H_w = 600 m), the state the angles were
+  equalized at, so all three columns open at FS 2.5 (user, 2026-11-28; it was 300 m)
 
 The angles, tuned to 2.5 and kept to two decimals, are β = 38.14°, entry 61 m behind the
 crest (chord 42.24°) and ψ_b = 18.90°. FS at full ice is then 2.500, 2.499 and 2.501. On the
