@@ -73,6 +73,11 @@ def rewrite(text, src, m, commit):
         text, n = re.subn(r'<nav><a href="buttress\.html">.*?</nav>', nav, text, count=1, flags=re.S)
         if n != 1:
             sys.exit("no navigation found in %s" % src)
+    if src in (m["page"], m["methods"]):
+        title = m["title"] + (" — methods" if src == m["methods"] else "") + " — landslidescience.org"
+        text, n = re.subn(r"<title>.*?</title>", "<title>%s</title>" % title, text, count=1, flags=re.S)
+        if n != 1:
+            sys.exit("no <title> in %s" % src)
     if '"../' in text or "buttress.html" in text:
         sys.exit("a link out of the model's folder is left in %s" % src)
     return text
