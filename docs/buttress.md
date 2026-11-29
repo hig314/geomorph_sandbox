@@ -161,6 +161,11 @@ grid kept, small, since the graphs are simple enough to read at that size. So on
 - fixed at the foot of the screen: the ice surface and water sliders, Reset and QR.
 Save SVG, Hide controls and Copy for a deck are hidden on a phone.
 
+**Reset to defaults** (2026-11-29, the user's request): one full-width button directly above
+the controls, on both layouts (it was a small *Reset* in the top button row, hidden on a
+phone). Every parameter, lock and the Equalize settings go back to the defaults; the view
+(rows, controls shown or hidden) is kept. The phone's bar at the foot keeps its own Reset.
+
 ## Published at landslidescience.org/models/buttressed-failure-style/ (2026-11-28)
 
 The user chose the site path `/models/` for sandbox models and the name
