@@ -2,7 +2,8 @@
 
 First d2_across content (2026-11-28): a rough-out of how glacial buttressing affects three
 rigid failure modes of a rock valley wall. Limit equilibrium only. Nothing evolves; the
-"Deglaciate" button sweeps the ice surface down and the searches re-run.
+ice surface is a slider, and the FS-ice row shows every ice level at once. (A "Deglaciate"
+button that swept the ice down was removed 2026-11-28 at the user's request: not informative.)
 
 Files: `d2_across/buttress_model.js` (model, no DOM), `d2_across/buttress_app.js` (UI),
 `py/buttress.py` (mirror), `py/test_buttress.py` (60 checks). The browser fingerprint
@@ -146,13 +147,19 @@ Checked: a code decoded by the browser's BarcodeDetector returns the exact link.
 **Phone** (`body.mobile`): a screen under 700 px wide, or a touch screen under 500 px tall
 (a phone held sideways); `?mobile=1` / `?mobile=0` force it (not kept in the URL); never in
 an embed. The user found the full page loads on a phone but the text takes over and the
-subtitles of different lengths push the figures down by different amounts. Pared down to:
-the title and one sentence with a Methods link; one plot of FS against the ice surface for
-all three landslides (line style: topple solid, rotation dashed, translation dotted, named
-at the right end, dots at the current ice); the three sections stacked, each under a
-one-line title and its FS (no subtitles, so nothing shifts); and fixed at the foot of the
-screen Deglaciate, Reset, QR and sliders for the ice surface and the water. Everything else
-(parameters, Equalize, the FS-water row, the footer) is the full page's.
+subtitles of different lengths push the figures down by different amounts. A first try (one
+combined FS-ice plot over stacked sections) was dropped: the user wants the small-multiple
+grid kept, small, since the graphs are simple enough to read at that size. So on a phone:
+- the title and one sentence with a Methods link, nothing else above the figure;
+- the same 3 × 3 grid; short titles (Topple, Rotation, Translation) with the FS under them,
+  no subtitles, so every row lines up; one caption per row, running across the columns;
+- the FS plots drawn in a 160-wide frame instead of 340 (about twice the text size on
+  screen), with fewer ticks (0 / crest; dry / float); no labels in the sections;
+- every control below the figure, to scroll to: the readout, the shared controls, each
+  landslide's own parameters (the same nodes, moved under the shared ones, and back on a
+  wide screen), Equalize;
+- fixed at the foot of the screen: the ice surface and water sliders, Reset and QR.
+Save SVG, Hide controls and Copy for a deck are hidden on a phone.
 
 ## Published at landslidescience.org/models/buttressed-failure-style/ (2026-11-28)
 

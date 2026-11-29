@@ -230,7 +230,8 @@ affects planar, rotational and toppling failure of a rock wall. It is rigid limi
 with explicit friction. The ice load is the effective pressure p_e = P_i − P_w normal to the
 exposed rock. Water permeates the rock hydrostatically, so rock below the water table carries
 its buoyant weight. FS curves
-against ice height and against water pressure, and a Deglaciate sweep. Python mirror
+against ice height and against water pressure (the Deglaciate animation was removed at the
+user's request); a QR code of any view; a pared-down phone layout of the same grid. Python mirror
 (`py/test_buttress.py`); JS fingerprint equals Python. Methods, findings and open
 choices are in `docs/buttress.md`. By default each mode is one presumed (fixed) landslide and the ice is
 varied around it, the user's base case. A switch re-searches the critical surface at every
