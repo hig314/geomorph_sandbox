@@ -191,13 +191,14 @@ Static bundle, no build step, so any tier drops into a landslidescience.org Djan
   carves convincing valleys?
 - Which tiers get the lockstep A/B view first (cheapest in d1 and d2; d3 doubles the cost).
 
-## 8. State of play (2026-11-28) — the one dated snapshot in this file
+## 8. State of play (2026-11-29) — the one dated snapshot in this file
 
 Two lines of work. The ladder (d1, d2, d3) has been paused since 2026-09-29; the work since
 2026-11-21 is a presentation figure, `relief_limit/`, and since 2026-11-26 its glacier
-slide, `relief_limit/glacier.html`, which is where the last session (2026-11-27) stopped: see
-"Glacier buttressing" and "The deck" below. Everything below is committed, pushed
-and live at <https://hig314.github.io/geomorph_sandbox/>.
+slide, `relief_limit/glacier.html`, then (2026-11-28/29) the buttressed valley wall in
+d2_across, which is where the last session stopped: it is published and live on
+landslidescience.org (see "Buttressed valley wall" below). Everything below is committed,
+pushed and live at <https://hig314.github.io/geomorph_sandbox/>.
 
 ### The ladder (paused at 2026-09-29)
 
@@ -253,6 +254,12 @@ references (verified 2026-11-28 except two flagged in `docs/buttress.md`). One f
 views are the query string, ice changes animate), and "Copy for a deck" gives a live element
 to paste in the deck editor (`docs/buttress.md`). Published to landslidescience.org as
 `/models/buttressed-failure-style/` by `publish/to_site.py` (from the committed sandbox).
+Live there as of 2026-11-29 from sandbox a3f7298: it opens with the ice at the crest (the
+equalized state, all three FS 2.50), has a QR code of any view, the phone layout and a "Reset
+to defaults" button above the controls. Not yet tried: the live page on a real phone, and the
+figure pasted on a real deck slide (no deck or slide chosen yet). Any change goes: commit
+here, `publish/to_site.py buttressed-failure-style`, commit in the site, the user tests in dev,
+then push and deploy (the site's CLAUDE.md).
 
 ### Limits to relief (`relief_limit/`, 2026-11-21 to 2026-11-24)
 
