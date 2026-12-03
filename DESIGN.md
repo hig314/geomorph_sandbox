@@ -191,14 +191,18 @@ Static bundle, no build step, so any tier drops into a landslidescience.org Djan
   carves convincing valleys?
 - Which tiers get the lockstep A/B view first (cheapest in d1 and d2; d3 doubles the cost).
 
-## 8. State of play (2026-11-29) — the one dated snapshot in this file
+## 8. State of play (2026-12-03) — the one dated snapshot in this file
 
 Two lines of work. The ladder (d1, d2, d3) has been paused since 2026-09-29; the work since
 2026-11-21 is a presentation figure, `relief_limit/`, and since 2026-11-26 its glacier
 slide, `relief_limit/glacier.html`, then (2026-11-28/29) the buttressed valley wall in
-d2_across, which is where the last session stopped: it is published and live on
-landslidescience.org (see "Buttressed valley wall" below). Everything below is committed,
-pushed and live at <https://hig314.github.io/geomorph_sandbox/>.
+d2_across, published and live on landslidescience.org (see "Buttressed valley wall" below).
+The last session (2026-12-02) restyled both relief_limit figures, added rising bedding to the
+seven steps' section and doubled the glacier buttressing (B = 1); deployed to the talk deck
+`gc_outline_43` (the 16:9 `gc_outline` is still on the older version). Open, not asked for:
+with B = 1, "erosion ×0.25, W = 0" no longer fails at termination II; a small R0 raise would
+restore it. Everything below is committed, pushed and live at
+<https://hig314.github.io/geomorph_sandbox/>.
 
 ### The ladder (paused at 2026-09-29)
 
