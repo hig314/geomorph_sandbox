@@ -282,11 +282,13 @@ The concept is where the user wants it. What the figure has:
 - a ridge-and-valley cross-section in a circle at the lower left (2026-11-24), read from
   the same state by three rules: incision at the limiting gradient from the valley up,
   mass-conserving straight-line landslides, a pale mid-slope lens of damaged rock
+- line styles (2026-12-02, both this figure and the glacier slide): relief a solid line in
+  the rock's brown, the limit / threshold thin solid black over it (earthquake drop-lines
+  included), its lasting steps down 2.5 × as thick; the glacier slide's undamaged threshold
+  in the ice curve's blue; its cross-section a half-cycle, ridge left and valley right
 
 **Still open on the figure:**
 
-- whether the earthquake drop-lines should take the limit's grey and weight, now that they
-  read as part of the limit curve
 - the label and axis grey against "dark annotation on white"
 - the asserted c = 0.5; distance to the earthquake source is not sampled
 - Save SVG leaves out the in-frame sliders

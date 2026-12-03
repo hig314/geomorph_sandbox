@@ -16,8 +16,8 @@
 
   var W = 1920, H = 1080, X0 = 130, X1 = 1590, Y0 = 960, Y1 = 90;
   var THEMES = {
-    light: { bg: "#ffffff", ink: "#1a1a1a", axis: "#9a9a9a", text: "#555555", limit: "#7a7a7a", quake: "#c0392b", rock: "#5c4d42", weak: "#e2d6c6" },
-    dark:  { bg: "#111111", ink: "#f2f2f2", axis: "#777777", text: "#b8b8b8", limit: "#a0a0a0", quake: "#ff7b66", rock: "#857263", weak: "#efe6d8" }
+    light: { bg: "#ffffff", ink: "#1a1a1a", axis: "#9a9a9a", text: "#555555", quake: "#1a1a1a", quakePale: "#9a9a9a", rock: "#9c7b60", weak: "#e2d6c6" },
+    dark:  { bg: "#111111", ink: "#f2f2f2", axis: "#777777", text: "#b8b8b8", quake: "#f2f2f2", quakePale: "#777777", rock: "#a8896f", weak: "#efe6d8" }
   };
   // The cross-section: a circle inside the axes at the lower left, just above the time axis and
   // roughly under the first landslide (t = (L − R0)/g at the defaults), below the relief line.
@@ -30,10 +30,12 @@
   // The surface a landslide failed from lingers as a thin line for SEC_GHOST of the record.
   var SEC_R = 125, SEC_X = X0 + (X1 - X0) * 0.175, SEC_Y = Y0 - SEC_R - 14;
   var SEC_FILL = 0.46, SEC_GHOST = 0.03;
-  // Line weights. Two weights a factor of two apart carry the figure: WT for the axes, relief,
-  // limits and circle outlines; WT / 2 for the momentary dips of the limit at earthquakes.
-  // A third, 2 × WT, is reserved for faded reference lines drawn behind the others (not used yet).
-  var WT = 4;
+  // Line weights and colours (shared with glacier_app.js). The figure is relief against its
+  // limit, both solid: relief at WR (1.3 × WT) in the brown of the cross-section's rock; the limit thin
+  // (WL) and black, drawn over the relief, its momentary dips at earthquakes included; the
+  // lasting steps down of the limit (damage, step 7) 2.5 times as thick (WS). Axes and circle
+  // outlines WT.
+  var WT = 4, WR = 1.3 * WT, WL = 2.5, WS = 2.5 * WL;
   var FONT = "Helvetica Neue, Helvetica, Arial, sans-serif";
   var STAGES = [
     ["A limit to relief", "Relief grows until it meets a limit, and stays there."],
@@ -64,7 +66,7 @@
     frame: M("Sliders in the frame", [],
       "Two sliders, weakening and uplift rate, can sit inside the 16:9 frame under the time axis, where they stay visible in full screen. By default they appear on the last step only. They are the same quantities as the controls of the same name below and move together with them; every other control stays out here as presenter's notes. The saved SVG does not include them.", null),
     section: M("Cross-section", ["z(x) = min( z<sub>relict</sub>(x),  z<sub>valley</sub> + (L<sub>lim</sub> / w)·x ),   z<sub>ridge</sub> − z<sub>valley</sub> = R(t)", "landslide R → R′:  straight line with  ∫cut dx = ∫fill dx", "damaged depth at x:  R · (L<sub>s,0</sub> − L<sub>s</sub>) / L<sub>s,0</sub> · 4s(1 − s),   s = x / x<sub>top of slope</sub>"],
-      "The same history drawn as a slope: two thirds of one cycle of a repeating ridge-and-valley section, rock dark and air light, ridge on the left and valley on the right so that landslides run the way the figure reads, in the circle at the lower left of the graph. The height from valley floor to ridge crest is the relief on the graph at the time cursor, at every instant. Three rules make the shape. <b>Incision:</b> the valley floor cuts down and a slope at the limiting gradient (the limit's relief over the half-spacing w of ridge and valley) climbs from it; above the point it has reached, the older surface is untouched. Starting from a flat surface this is a V that widens until the flat is gone, which is the limit. <b>Landslide:</b> the slope is replaced by a straight, gentler line that removes exactly as much rock from above as it deposits below, so the crest comes down and the valley floor comes up; the limiting gradient then climbs from the valley again. Where a full-length line would bury the old crest, the crest is left alone and the line ends on the old surface. <b>Weakening:</b> damaged rock is a pale lens under the slope, tapering to nothing at the valley floor and at the top of the slope and thickest half-way up, as fracturing under topographic stress is found to be. Its depth at mid-slope is the same fraction of the slope's height as the limit has lost of its intact value: a limit lowered by a fifth is a lens a fifth as deep as the slope is high. It deepens with every earthquake the slope survives, in step with the limit on the graph, and the landslide that restores the limit removes it. From step 4 the limiting gradient is that of the static limit, which the slope no longer reaches before it fails, so the upper slope stays gentler than the lower. The section is drawn about its mean elevation, which a landslide does not change; uniform uplift and the export of rock by the river are not shown. It is a reading of R(t), with no effect on it; the thin line after a landslide is the surface that failed.",
+      "The same history drawn as a slope: two thirds of one cycle of a repeating ridge-and-valley section, rock brown (the colour of the relief line) and air light, ridge on the left and valley on the right so that landslides run the way the figure reads, in the circle at the lower left of the graph. The height from valley floor to ridge crest is the relief on the graph at the time cursor, at every instant. Three rules make the shape. <b>Incision:</b> the valley floor cuts down and a slope at the limiting gradient (the limit's relief over the half-spacing w of ridge and valley) climbs from it; above the point it has reached, the older surface is untouched. Starting from a flat surface this is a V that widens until the flat is gone, which is the limit. <b>Landslide:</b> the slope is replaced by a straight, gentler line that removes exactly as much rock from above as it deposits below, so the crest comes down and the valley floor comes up; the limiting gradient then climbs from the valley again. Where a full-length line would bury the old crest, the crest is left alone and the line ends on the old surface. <b>Weakening:</b> damaged rock is a pale lens under the slope, tapering to nothing at the valley floor and at the top of the slope and thickest half-way up, as fracturing under topographic stress is found to be. Its depth at mid-slope is the same fraction of the slope's height as the limit has lost of its intact value: a limit lowered by a fifth is a lens a fifth as deep as the slope is high. It deepens with every earthquake the slope survives, in step with the limit on the graph, and the landslide that restores the limit removes it. From step 4 the limiting gradient is that of the static limit, which the slope no longer reaches before it fails, so the upper slope stays gentler than the lower. The section is drawn about its mean elevation, which a landslide does not change; uniform uplift and the export of rock by the river are not shown. It is a reading of R(t), with no effect on it; the thin line after a landslide is the surface that failed.",
       SRC, "asserted"),
     g: M("Uplift rate g", ["dR/dt = g", "saw-tooth period = d / g"],
       "How fast relief grows between failures, as a fraction of the reference rate g<sub>0</sub> that sets the time unit (L/g<sub>0</sub>); the default is the maximum. At zero relief never grows: nothing regenerates what a landslide removes, and the only way to a failure is an earthquake large enough to reach the standing relief, or in the last step enough accumulated damage to bring the limit down to it. It stands for rock uplift and the valley incision that keeps pace with it. Faster uplift rebuilds relief sooner after each landslide, so the slope spends more of its time high: landslides are more frequent, mean relief is higher, and in the last step less damage accumulates before the next failure. Slower uplift leaves the slope low for long stretches, where only the rare large earthquakes reach it. The earthquake sequence does not change with g.", SRC, "asserted"),
@@ -152,18 +154,23 @@
   var bg = svg.append("rect").attr("width", W).attr("height", H);
   var clip = svg.append("defs").append("clipPath").attr("id", "rl-clip").append("rect").attr("x", 0).attr("y", 0).attr("height", H);
   var axis = svg.append("path").attr("fill", "none").attr("stroke-width", WT).attr("d", "M" + X0 + "," + Y1 + "V" + Y0 + "H" + X1);
-  var yLab = svg.append("text").attr("x", X0).attr("y", Y1 - 28).attr("font-size", 38).text("Relief");
+  // the axis is named along itself; the relief curve carries its own label (relLab)
+  var yLab = svg.append("text").attr("transform", "translate(" + (X0 - 30) + "," + (Y0 + Y1) / 2 + ") rotate(-90)").attr("text-anchor", "middle").attr("font-size", 38).text("Relief vs. limit");
   var xLab = svg.append("text").attr("x", X1).attr("y", Y0 + 58).attr("text-anchor", "end").attr("font-size", 38).text("Time");
 
   function fader(sel, sec) { return sel.style("transition", "opacity " + sec + "s").style("opacity", 0); }
+  // relief under the limits, so the thin black line shows where the two coincide (step 1)
+  var relief = svg.append("path").attr("fill", "none").attr("stroke-width", WR).attr("stroke-linejoin", "round")
+    .attr("clip-path", "url(#rl-clip)").style("pointer-events", "none");
+  // "Relief", in the curve's colour, rides the tip of the curve, kept clear below the limit and its label
+  var relLab = svg.append("text").attr("font-size", 34).attr("dy", "0.34em").style("pointer-events", "none").text("Relief");
   var funcG = fader(svg.append("g"), 0.6);
-  var funcLine = funcG.append("line").attr("x1", X0).attr("x2", X1).attr("stroke-width", WT).attr("stroke-dasharray", "16 12");
+  var funcLine = funcG.append("line").attr("x1", X0).attr("x2", X1).attr("stroke-width", WL);
   var funcLab = funcG.append("text").attr("x", X1 + 18).attr("font-size", 34);
   var statG = fader(svg.append("g"), 0.6);
-  var statLine = statG.append("path").attr("fill", "none").attr("stroke-width", WT).attr("stroke-dasharray", "16 12");
+  var statLine = statG.append("path").attr("fill", "none").attr("stroke-width", WL);
   var statLab = statG.append("text").attr("x", X1 + 18).attr("font-size", 34).attr("dy", "0.34em").text("Static limit");
-  var relief = svg.append("path").attr("fill", "none").attr("stroke-width", WT).attr("stroke-linejoin", "round")
-    .attr("clip-path", "url(#rl-clip)").style("pointer-events", "none");
+  var stepG = svg.append("g").style("pointer-events", "none"); // the limit's steps down (damage)
   var quakeG = svg.append("g");
   // the cross-section
   svg.select("defs").append("clipPath").attr("id", "rl-sec").append("circle").attr("cx", SEC_X).attr("cy", SEC_Y).attr("r", SEC_R);
@@ -212,18 +219,27 @@
     axis.attr("stroke", pal.axis);
     yLab.attr("fill", pal.text); xLab.attr("fill", pal.text);
 
-    funcLine.attr("y1", y(p.L)).attr("y2", y(p.L)).attr("stroke", pal.limit);
+    funcLine.attr("y1", y(p.L)).attr("y2", y(p.L)).attr("stroke", pal.ink);
     hitFunc.attr("y1", y(p.L)).attr("y2", y(p.L)).style("display", st <= 4 ? null : "none");
     var lines = st <= 3 ? ["Limit"] : ["Limit during", "earthquakes"];
     funcLab.attr("fill", pal.text).attr("y", y(p.L) + (lines.length > 1 ? -8 : 12)).selectAll("tspan").remove();
     lines.forEach(function (s, i) { funcLab.append("tspan").attr("x", X1 + 18).attr("dy", i ? 40 : 0).text(s); });
     funcG.style("opacity", st <= 4 ? 1 : 0); // from step 5 the limit is one curve: the upper line and its dips
 
-    statLine.attr("stroke", pal.limit); statLab.attr("fill", pal.text).text(st >= 5 ? "Limit" : "Static limit");
+    statLine.attr("stroke", pal.ink); statLab.attr("fill", pal.text).text(st >= 5 ? "Limit" : "Static limit");
     statG.style("opacity", st >= 4 ? 1 : 0);
     hitStat.style("display", st >= 4 ? null : "none");
 
-    relief.attr("stroke", pal.ink).attr("d", poly(sim.path));
+    relief.attr("stroke", pal.rock).attr("d", poly(sim.path)); relLab.attr("fill", pal.rock);
+    // the steps down of the limit: pairs of points of sim.lim at one time, the second lower
+    var steps = [], i;
+    for (i = 0; i + 1 < sim.lim.length; i++)
+      if (sim.lim[i + 1][0] === sim.lim[i][0] && sim.lim[i + 1][1] < sim.lim[i][1]) steps.push({ t: sim.lim[i][0], from: sim.lim[i][1], to: sim.lim[i + 1][1] });
+    stepG.selectAll("line").remove();
+    stepG.selectAll("line").data(steps).enter().append("line")
+      .attr("x1", function (d) { return x(d.t); }).attr("x2", function (d) { return x(d.t); })
+      .attr("y1", function (d) { return y(d.from); }).attr("y2", function (d) { return y(d.to); })
+      .attr("stroke", pal.ink).attr("stroke-width", WS).attr("stroke-linecap", "round");
     hitRelief.attr("d", poly(sim.path));
 
     secStates = RL.sectionStates(sim);
@@ -237,12 +253,12 @@
       var q = quakeG.selectAll("g").data(sim.quakes).enter().append("g").style("transition", "opacity 0.3s").style("opacity", 0).style("cursor", "help");
       q.append("line").attr("x1", function (d) { return x(d.t); }).attr("x2", function (d) { return x(d.t); })
         .attr("y1", function (d) { return y(d.top); }).attr("y2", function (d) { return y(d.y); })
-        .attr("stroke", pal.quake).attr("stroke-width", WT / 2).attr("stroke-dasharray", "6 6")
-        .attr("stroke-opacity", function (d) { return d.trig ? 1 : 0.6; });
-      q.append("circle").attr("cx", function (d) { return x(d.t); }).attr("cy", function (d) { return y(d.y); }).attr("r", 9)
-        .attr("stroke", pal.quake).attr("stroke-width", WT).attr("fill", function (d) { return d.trig ? pal.quake : pal.bg; });
+        .attr("stroke", pal.ink).attr("stroke-width", WL); // the limit itself, for that instant
+      q.append("circle").attr("cx", function (d) { return x(d.t); }).attr("cy", function (d) { return y(d.y); }).attr("r", 5.5)
+        // solid dots in the limit's colour: ink where the slope fails, grey where it survives
+        .attr("fill", function (d) { return d.trig ? pal.quake : pal.quakePale; });
       q.each(function (d) {
-        GS.ui.tip.attach(d3.select(this), GS.ui.curveTip(d.trig ? "Earthquake that fails the slope" : "Earthquake the slope survives", pal.quake, "dashed",
+        GS.ui.tip.attach(d3.select(this), GS.ui.curveTip(d.trig ? "Earthquake that fails the slope" : "Earthquake the slope survives", d.trig ? pal.quake : pal.quakePale, "solid",
           "At t = " + fT(d.t) + " the limit is pulled from the static limit " + fL(d.top) + " down to the dot at " + fL(d.y) + ": " + (100 * d.f).toFixed(0) + " % of the limit as it stands" + (st >= 6 ? ", an earthquake " + d.m.toFixed(1) + " magnitude units below the largest" : "") + ". " +
           (d.trig ? "The dot is at or below the relief, so the slope fails and relief drops to d below the dot."
                   : "The dot stays above the relief: no landslide." + (st === 7 ? " The slope is damaged instead; the static limit drops by k·D = " + fL(sim.p.damage * d.D) + " until the next landslide." : "")),
@@ -261,6 +277,13 @@
     var dStat = poly(pts);
     statLine.attr("d", dStat); hitStat.attr("d", dStat);
     statLab.attr("y", y(c));
+    // the relief at the cursor (after a drop at exactly tc), and the lowest limit line above it
+    var st = +state.stage, R = sim.path[0][1], yLim = y(st <= 4 ? p.L : c);
+    for (i = 0; i + 1 < sim.path.length && sim.path[i + 1][0] <= tc; i++) R = sim.path[i + 1][1];
+    if (i + 1 < sim.path.length && sim.path[i + 1][0] > sim.path[i][0]) R = sim.path[i][1] + (sim.path[i + 1][1] - sim.path[i][1]) * (tc - sim.path[i][0]) / (sim.path[i + 1][0] - sim.path[i][0]);
+    if (st === 4) yLim += 20 * Math.max(0, Math.min(1, (x(tc) - (X1 - 200)) / 100)); // its label has two lines there
+    relLab.attr("x", (tc >= p.tmax ? X1 : x(tc)) + 18).attr("y", Math.max(y(R), yLim + 40));
+    stepG.selectAll("line").style("display", function (d) { return d.t <= tc ? null : "none"; });
     quakeG.selectAll("g").style("opacity", function (d) { return d.t <= tc ? 1 : 0; })
       .style("pointer-events", function (d) { return d.t <= tc ? null : "none"; });
     drawSection();
@@ -339,18 +362,18 @@
 
   // ---- Curve tooltips, readout ---------------------------------------------
   GS.ui.tip.attach(hitRelief, function () {
-    return GS.ui.curveTip("Relief", pal.ink, "solid",
+    return GS.ui.curveTip("Relief", pal.rock, "solid",
       "Grows at the constant rate g (uplift and valley incision) and drops instantly at each landslide" + (+state.stage === 1 ? "; in this step it simply holds at the limit." : sim.fails.length ? ", to d below the limit in force (d from " + fL(d3.min(sim.fails, function (f) { return f.d; })) + " to " + fL(d3.max(sim.fails, function (f) { return f.d; })) + " in this record)." : "."),
       "dR/dt = g;  failure: R ← L<sub>eff</sub> − d");
   });
   GS.ui.tip.attach(hitFunc, function () {
     return +state.stage <= 3
-      ? GS.ui.curveTip("Limit to relief", pal.limit, "dashed", "The relief at which the slope fails. Constant, and for now unexplained.", "R ≤ L")
-      : GS.ui.curveTip("Limit during earthquakes", pal.limit, "dashed", "The static limit less the depression of the constant earthquake. It is in force only at the instants an earthquake strikes; between them the slope could stand higher.", "L = L<sub>s</sub> · (1 − f)");
+      ? GS.ui.curveTip("Limit to relief", pal.ink, "solid", "The relief at which the slope fails. Constant, and for now unexplained.", "R ≤ L")
+      : GS.ui.curveTip("Limit during earthquakes", pal.ink, "solid", "The static limit less the depression of the constant earthquake. It is in force only at the instants an earthquake strikes; between them the slope could stand higher.", "L = L<sub>s</sub> · (1 − f)");
   });
   GS.ui.tip.attach(hitStat, function () {
-    return GS.ui.curveTip(+state.stage >= 5 ? "Limit" : "Static limit", pal.limit, "dashed",
-      (+state.stage >= 5 ? "The limit to relief: level at the relief the unshaken slope can hold, and dropping down each dashed line to its dot for the instant of an earthquake." : "The relief the unshaken slope can hold.") + (+state.stage === 7 ? " Each earthquake that does not cause a landslide lowers it by k·D; the next landslide removes the damaged rock and restores it. Right of the cursor it is drawn level, as it stands now." : " Failures happen below it because earthquakes lower the limit for a moment."),
+    return GS.ui.curveTip(+state.stage >= 5 ? "Limit" : "Static limit", pal.ink, "solid",
+      (+state.stage >= 5 ? "The limit to relief: level at the relief the unshaken slope can hold, and dropping down each vertical line to its dot for the instant of an earthquake." : "The relief the unshaken slope can hold.") + (+state.stage === 7 ? " Each earthquake that does not cause a landslide lowers it by k·D (the heavy marks); the next landslide removes the damaged rock and restores it. Right of the cursor it is drawn level, as it stands now." : " Failures happen below it because earthquakes lower the limit for a moment."),
       +state.stage === 7 ? "L<sub>s</sub> ← L<sub>s</sub> − k·D;  landslide: L<sub>s</sub> ← L<sub>s,0</sub>" : "L<sub>eff</sub> = L<sub>s</sub> · (1 − f)");
   });
 

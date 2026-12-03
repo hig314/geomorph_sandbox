@@ -16,19 +16,24 @@
   // shortened to make room for the ice panel between it and the slider row.
   var W = 1920, H = 1080, X0 = 130, X1 = 1590, Y0 = 700, Y1 = 90, IY0 = 900, IY1 = 760, HMAX = 1.15;
   var THEMES = {
-    light: { bg: "#ffffff", ink: "#1a1a1a", axis: "#9a9a9a", text: "#555555", limit: "#7a7a7a", ice: "#3f7cb0", iceFill: "#d5e5f2", rock: "#5c4d42", weak: "#e2d6c6", secIce: "#a9cbe8", tex: "#a39283" },
-    dark:  { bg: "#111111", ink: "#f2f2f2", axis: "#777777", text: "#b8b8b8", limit: "#a0a0a0", ice: "#86b8e0", iceFill: "#1f3547", rock: "#857263", weak: "#efe6d8", secIce: "#4f7fa8", tex: "#4a3d33" }
+    light: { bg: "#ffffff", ink: "#1a1a1a", axis: "#9a9a9a", text: "#555555", ice: "#3f7cb0", iceFill: "#d5e5f2", rock: "#9c7b60", weak: "#e2d6c6", secIce: "#a9cbe8", tex: "#5c4636" },
+    dark:  { bg: "#111111", ink: "#f2f2f2", axis: "#777777", text: "#b8b8b8", ice: "#86b8e0", iceFill: "#1f3547", rock: "#a8896f", weak: "#efe6d8", secIce: "#4f7fa8", tex: "#4a3d33" }
   };
   // The cross-section (as app.js): a circle inside the axes at the lower left, below the relief
-  // line, showing the glacial trough whose relief the graph plots (GL.sectionAt): the valley in
-  // the middle with its glacier, a ridge either side; the half-spacing is SEC_W radii. The
-  // highest threshold, T0 + B (a full trough), spans SEC_FILL of the diameter. Rock and the
-  // damage lens in the relief figure's colours, the glacier a mid blue so it reads on the rock.
-  var SEC_R = 150, SEC_X = 130 + (1590 - 130) * 0.175, SEC_Y = 700 - 150 - 14, SEC_W = 0.62, SEC_FILL = 0.46;
-  var WT = 4, FONT = "Helvetica Neue, Helvetica, Arial, sans-serif";
+  // line, showing the glacial trough whose relief the graph plots (GL.sectionAt): a bit over
+  // half a cycle, as app.js has it, from a little left of the ridge (on the left) to a little
+  // right of the valley axis and its glacier (on the right); the half-spacing is SEC_W radii,
+  // centred on the circle. The highest threshold, T0 + B (a full trough), spans SEC_FILL of the
+  // diameter. Rock and the damage lens in the relief figure's colours (the rock's brown is the
+  // relief line's), the glacier a mid blue so it reads on the rock.
+  var SEC_R = 150, SEC_X = 130 + (1590 - 130) * 0.175, SEC_Y = 700 - 150 - 14, SEC_W = 1.36, SEC_FILL = 0.62;
+  // Line weights and colours, shared with app.js: relief WR (1.3 × WT) in the rock's brown; the threshold
+  // thin (WL) and black, drawn over the relief; its steps down at fractures 2.5 times as thick
+  // (WS). Axes and circle outlines WT.
+  var WT = 4, WR = 1.3 * WT, WL = 2.5, WS = 2.5 * WL, FONT = "Helvetica Neue, Helvetica, Arial, sans-serif";
   var W_REF = GL.DEFAULTS.W; // weakening at "× 1"
   // glacial stages, labelled under the ice panel's time axis: [age at the label, text, anchor]
-  var PHASES = [[155, "glacial", "middle"], [123, "interglacial", "middle"], [62, "glacial", "middle"], [0, "interglacial", "end"]];
+  var PHASES = [[155, "Glacial", "middle"], [123, "Interglacial", "middle"], [62, "Glacial", "middle"], [0, "Interglacial", "end"]];
 
   // ---- Methodology text (same helper as app.js) -----------------------------
   function M(title, eqs, text, src, tag) {
@@ -49,11 +54,11 @@
     theme: M("Slide background", [], "Light or dark, to match the deck. Colours only; the saved SVG uses the theme shown.", null),
     frame: M("Sliders in the frame", [], "The two sliders, weakening and erosion rate, sit inside the 16:9 frame under the ice panel, where they stay visible in full screen. They are the same quantities as the controls of the same name below and move together with them. The saved SVG does not include them.", null),
     section: M("Cross-section", ["z(x) = min( z<sub>relict</sub>(x),  z<sub>floor</sub> + C·x² ),   C = T<sub>0</sub> + B,   z<sub>crest</sub> − z<sub>floor</sub> = R(t)", "landslide R → R′:  z ← min( z,  z<sub>crest</sub>′ − s·(1 − x) )  above where they meet,   z<sub>crest</sub>′ = z<sub>floor</sub> + R′,   s = min( 1.5,  s<sub>tangent</sub> )", "ice level:  z<sub>floor</sub> + C·H(t);   damaged depth:  R · D / T<sub>intact</sub> · 6.75·s²(1 − s)"],
-      "The same history drawn as a valley, in the circle at the lower left: a glacial trough in the middle with its glacier, a crest either side, rock dark and the glacier blue. The height from the valley floor to the crest is the relief on the graph at the time cursor, at every instant. The surface is the lower of two shapes. <b>Glacial erosion:</b> the glacier cuts the floor down and a U, a parabola z ∝ x² (the usual shape of a glacial trough), climbs from it; above where it meets the older surface, that surface is untouched. As the floor goes down the U climbs the wall and steepens it, to a full U, floor to crest, at the highest threshold. Erosion stops while the glacier is gone. <b>Landslide:</b> a wedge off the upper wall. The crest comes down by the drop in relief, the failure surface is a plane from the new crest down to the wall (56° as drawn; after a very large drop, the steepest plane that still meets the trough, down to about 39°), and the trough below it is never touched, so the floor stays a U. The debris is not kept in the section: it lands on the glacier and is carried away. This is what a stability analysis of such a section gives (py/xsection_experiment.py: wedges above the ice surface on planes of 40–47°, the trough below surviving). <b>Glacier:</b> fills the trough to a depth set by the ice thickness on the graph; the thickest ice stands as high as the highest crest, so where it is thicker than the relief it covers the crests. <b>Weakening:</b> damaged rock is a pale lens under the upper wall, thinning out downwards and thickest two thirds of the way up; its depth there is the same fraction of the wall's height as the threshold has lost to damage (and at most half the height above the floor), and the landslide that removes the damage removes it. The floor is held at a fixed level in the circle, so erosion shows as the walls growing taller above the glacier and the bedding rising through them (Rock texture). It is a reading of R(t), with no effect on it.", SRC, "asserted"),
+      "The same history drawn as a valley, in the circle at the lower left: a little more than half of a glacial trough, the crest on the left and the valley axis with its glacier on the right, rock brown (the colour of the relief line) and the glacier blue. The height from the valley floor to the crest is the relief on the graph at the time cursor, at every instant. The surface is the lower of two shapes. <b>Glacial erosion:</b> the glacier cuts the floor down and a U, a parabola z ∝ x² (the usual shape of a glacial trough), climbs from it; above where it meets the older surface, that surface is untouched. As the floor goes down the U climbs the wall and steepens it, to a full U, floor to crest, at the highest threshold. Erosion stops while the glacier is gone. <b>Landslide:</b> a wedge off the upper wall. The crest comes down by the drop in relief, the failure surface is a plane from the new crest down to the wall (42° as drawn; after a very large drop, the steepest plane that still meets the trough, down to about 26°), and the trough below it is never touched, so the floor stays a U. The debris is not kept in the section: it lands on the glacier and is carried away. This is what a stability analysis of such a section gives (py/xsection_experiment.py: wedges above the ice surface on planes of 40–47°, the trough below surviving). <b>Glacier:</b> fills the trough to a depth set by the ice thickness on the graph; the thickest ice stands as high as the highest crest, so where it is thicker than the relief it covers the crests. <b>Weakening:</b> damaged rock is a pale lens under the upper wall, thinning out downwards and thickest two thirds of the way up; its depth there is the same fraction of the wall's height as the threshold has lost to damage (and at most half the height above the floor), and the landslide that removes the damage removes it. The floor is held at a fixed level in the circle, so erosion shows as the walls growing taller above the glacier and the bedding rising through them (Rock texture). It is a reading of R(t), with no effect on it.", SRC, "asserted"),
     texture: M("Rock texture", ["offset(t) = ∫ E dt  (glacial erosion so far), upwards;   period 1.2 × the circle's diameter"],
       "Bedding drawn faintly in the rock of the cross-section: folded beds of uneven thickness, cut by a few short faults whose throw dies out towards their tips. It moves upwards past the valley floor at the erosion rate: the floor is held still in the circle, so rock uplift equal to the glacier's downcutting shows as the beds rising through the walls, and they stand still while the glacier is gone. The pattern repeats every 1.2 circle diameters, so no repeat is in view at once. It is decoration that carries one fact (uplift = erosion); the folds and faults are drawn, not modelled. The slider is its contrast; 0 hides it.", SRC, "asserted"),
     ref: M("Threshold without damage", ["T<sub>intact</sub> = T<sub>0</sub> + B·b(H),   b = (1 − e<sup>−H/H<sub>s</sub></sup>) / (1 − e<sup>−1/H<sub>s</sub></sup>),   H<sub>s</sub> = 0.3"],
-      "A faded, wide line behind the threshold: what the threshold would be with buttressing alone and no fracturing. The gap between it and the dashed threshold is the damage standing in the rock at that moment; it closes at every landslide.", SRC, null),
+      "A line in the blue of the ice-thickness curve in the lower graph, which it follows: what the threshold would be with buttressing alone and no fracturing. The gap between it and the black threshold is the damage standing in the rock at that moment; it closes at every landslide.", SRC, null),
     R0: M("Initial relief R<sub>0</sub>", ["R(200 ka) = R<sub>0</sub>"],
       "Relief at the start of the record, 200 kyr ago, as a multiple of the ice-free threshold T<sub>0</sub>. The default, 1.3, is above the mean relief of the record and above what the rock could hold without ice: the slope starts out held up by the glacier. With weakening at zero and a slow erosion rate (about 0.25) relief then builds slowly under the buttressed threshold through the long glacials and fails when the ice thins. A low value gives a long ramp of growing relief before the first failure.", SRC, "asserted"),
     ice: M("Glacier history", ["thick:  H ≥ 0.05 throughout;  interglacials keep ~40 % of the glacial maximum; plunge in the last 600 years", "retreating:  H = 0 from 128 to 118 ka and from 10 to 4.5 ka;  re-advance to a maximum at 0.3 ka;  H = 0 today"],
@@ -109,21 +114,26 @@
   var iceLine = svg.append("path").attr("fill", "none").attr("stroke-width", WT).attr("stroke-linejoin", "round").attr("clip-path", "url(#gb-clip)");
   var axis = svg.append("path").attr("fill", "none").attr("stroke-width", WT)
     .attr("d", "M" + X0 + "," + Y1 + "V" + Y0 + "H" + X1 + "M" + X0 + "," + IY1 + "V" + IY0 + "H" + X1);
-  var yLab = svg.append("text").attr("x", X0).attr("y", Y1 - 28).attr("font-size", 38).text("Relief");
+  // the axis is named along itself; the relief curve carries its own label (relLab)
+  var yLab = svg.append("text").attr("transform", "translate(" + (X0 - 30) + "," + (Y0 + Y1) / 2 + ") rotate(-90)").attr("text-anchor", "middle").attr("font-size", 38).text("Relief vs. threshold");
   var iceLab = svg.append("text").attr("x", X1 + 18).attr("font-size", 34);
   iceLab.append("tspan").attr("x", X1 + 18).attr("y", (IY0 + IY1) / 2 - 8).text("Ice");
   iceLab.append("tspan").attr("x", X1 + 18).attr("dy", 40).text("thickness");
   var tLeft = svg.append("text").attr("x", X0).attr("y", IY0 + 46).attr("font-size", 34).text("200 kyr ago");
   var xLab = svg.append("text").attr("x", X1).attr("y", 1018).attr("text-anchor", "end").attr("font-size", 38).text("Time"); // where app.js has it
   var phaseG = svg.append("g").attr("font-size", 34);
-  var refLine = svg.append("path").attr("fill", "none").attr("stroke-width", 2 * WT).attr("stroke-opacity", 0.22).attr("stroke-linejoin", "round").attr("clip-path", "url(#gb-clip)");
+  // the threshold without damage: the stroke of the ice-thickness curve below, which it follows
+  var refLine = svg.append("path").attr("fill", "none").attr("stroke-width", WT).attr("stroke-linejoin", "round").attr("clip-path", "url(#gb-clip)");
   var refLab = svg.append("text").attr("x", X1 + 18).attr("font-size", 34).attr("dy", "0.34em").attr("fill-opacity", 0.6).text("Undamaged");
+  // relief under the threshold, so the thin black line shows where the two coincide
+  var relief = svg.append("path").attr("fill", "none").attr("stroke-width", WR).attr("stroke-linejoin", "round").attr("clip-path", "url(#gb-clip)");
+  // "Relief", in the curve's colour, rides the tip of the curve, never nearer the threshold than its label is tall
+  var relLab = svg.append("text").attr("font-size", 34).attr("dy", "0.34em").style("pointer-events", "none").text("Relief");
   // the threshold, drawn as app.js draws the step-7 limit: up to the cursor and level beyond it
-  // (as it stands now), dashed; its steps down at fractures drawn solid on top
-  var thrLine = svg.append("path").attr("fill", "none").attr("stroke-width", WT).attr("stroke-dasharray", "16 12");
+  // (as it stands now), thin and black; its steps down at fractures drawn thick on top
+  var thrLine = svg.append("path").attr("fill", "none").attr("stroke-width", WL);
   var fracG = svg.append("g");
   var thrLab = svg.append("text").attr("x", X1 + 18).attr("font-size", 34).attr("dy", "0.34em").text("Threshold");
-  var relief = svg.append("path").attr("fill", "none").attr("stroke-width", WT).attr("stroke-linejoin", "round").attr("clip-path", "url(#gb-clip)");
   function hit(node) {
     return svg.append(node).attr("fill", "none").attr("stroke", "transparent").attr("stroke-width", 28)
       .attr("clip-path", "url(#gb-clip)").style("pointer-events", "stroke").style("cursor", "help");
@@ -182,17 +192,17 @@
     });
 
     var dRef = poly(ice.map(function (v) { return [v[0], p.T0 + p.B * GL.butt(v[1], p)]; }), y); // node values, linear between, as the model
-    refLine.attr("stroke", pal.limit).attr("d", dRef).style("display", state.ref === "off" ? "none" : null);
+    refLine.attr("stroke", pal.ice).attr("d", dRef).style("display", state.ref === "off" ? "none" : null);
     hitRef.attr("d", dRef).style("display", state.ref === "off" ? "none" : null);
-    thrLine.attr("stroke", pal.limit);
+    thrLine.attr("stroke", pal.ink);
     hitThr.attr("d", poly(sim.thr, y));
     fracG.selectAll("line").remove();
     fracG.selectAll("line").data(sim.fracs).enter().append("line")
       .attr("x1", function (d) { return x(d.t); }).attr("x2", function (d) { return x(d.t); })
       .attr("y1", function (d) { return y(d.from); }).attr("y2", function (d) { return y(d.to); })
-      .attr("stroke", pal.ink).attr("stroke-width", 1.25 * WT).attr("stroke-linecap", "round");
+      .attr("stroke", pal.ink).attr("stroke-width", WS).attr("stroke-linecap", "round");
     var dRel = poly(sim.path, y);
-    relief.attr("stroke", pal.ink).attr("d", dRel); hitRelief.attr("d", dRel);
+    relief.attr("stroke", pal.rock).attr("d", dRel); relLab.attr("fill", pal.rock); hitRelief.attr("d", dRel);
     secStates = GL.sectionStates(sim);
     secG.style("display", state.section === "off" ? "none" : null);
     hitSec.style("display", state.section === "off" ? "none" : null);
@@ -205,10 +215,11 @@
   }
 
   // The cross-section at the time cursor (GL.sectionAt): the half-section x in [0, 1] (valley
-  // centre to ridge) mirrored about the centre and about the ridges, x from −2 to 2.
+  // centre to ridge) mirrored about the centre and about the ridges, x from −2 to 2, and drawn
+  // right to left (the ridge x = 1 left of the circle's centre, the valley x = 0 right of it).
   function secPath(pts, lead) {
     var wpx = SEC_W * SEC_R, v = 2 * SEC_FILL * SEC_R / (sim.p.T0 + sim.p.B), s = "", i;
-    for (i = 0; i < pts.length; i++) s += (i ? "L" : lead) + (SEC_X + pts[i][0] * wpx).toFixed(2) + "," + (SEC_Y - pts[i][1] * v).toFixed(2);
+    for (i = 0; i < pts.length; i++) s += (i ? "L" : lead) + (SEC_X - (pts[i][0] - 0.5) * wpx).toFixed(2) + "," + (SEC_Y - pts[i][1] * v).toFixed(2);
     return s;
   }
   function secCycle(pts) { // valley, ridge, valley, ridge, valley: x from −2 to 2
@@ -311,8 +322,8 @@
     if (state.section === "off") return;
     var sec = GL.sectionAt(sim, secStates, tc), f = secCycle(sec.pts), top = secPath(f, "M");
     var xa = SEC_X - 2.5 * SEC_R, xb = SEC_X + 2.5 * SEC_R, yb = SEC_Y + 2 * SEC_R, gl = secGlacier(sec.pts, sec.zIce);
-    secRock.attr("d", top + "L" + xb + "," + yb + "L" + xa + "," + yb + "Z");
-    secRockClip.attr("d", top + "L" + xb + "," + yb + "L" + xa + "," + yb + "Z");
+    var dRock = top + "L" + xa + "," + yb + "L" + xb + "," + yb + "Z"; // the surface ends at the left
+    secRock.attr("d", dRock); secRockClip.attr("d", dRock);
     if (state.texture > 0) {
       // rock uplift past the fixed floor = erosion so far, in px (the vertical scale of secPath)
       var upPx = sec.up * 2 * SEC_FILL * SEC_R / (sim.p.T0 + sim.p.B);
@@ -332,6 +343,7 @@
     thrLine.attr("d", poly(pts, y));
     fracG.selectAll("line").style("display", function (d) { return d.t <= tc ? null : "none"; });
     thrLab.attr("y", y(T));
+    relLab.attr("x", (tc >= p.tmax ? X1 : x(tc)) + 18).attr("y", Math.max(y(GL.valueAt(sim.path, tc)), y(T) + 40));
     refLab.attr("y", y(Ti)).style("display", state.ref === "off" || Math.abs(y(Ti) - y(T)) < 40 ? "none" : null);
     drawSection();
   }
@@ -361,17 +373,17 @@
   // ---- Curve tooltips, readout ---------------------------------------------
   function kyr(t) { var a = sim.p.tmax - t; return a < 0.05 ? "today" : a.toFixed(1) + " ka"; }
   GS.ui.tip.attach(hitRelief, function () {
-    return GS.ui.curveTip("Relief", pal.ink, "solid",
+    return GS.ui.curveTip("Relief", pal.rock, "solid",
       "Grows at a constant rate by glacial erosion wherever there is ice (it stands still while the glacier is gone) and drops at each landslide, to d below the threshold in force (d from a truncated power law, as in the relief figure), but never below a frictional floor of 0.7 T<sub>0</sub>: broken rock still stands at its friction angle. A landslide takes at most half of the relief standing above that floor, so relief nears the floor by ever smaller drops; and because damage can only take the rock's cohesion (the part of the threshold above the floor), a slope close to the floor needs far more damage to fail, so its landslides are rarer. " + sim.fails.length + " landslides in this record.",
       "dR/dt = E with ice, 0 without;  failure where R = T:  R ← max(T − d, floor + ½·(R − floor))");
   });
   GS.ui.tip.attach(hitThr, function () {
-    return GS.ui.curveTip("Threshold", pal.limit, "dashed",
-      "The relief the valley wall can hold. The ice buttresses it, on a saturating curve: the response is stretched where the ice is thin and compressed where it is thick, so the threshold hardly moves through the glacials and drops fast in the terminations and when the ice is nearly gone. Each change in buttressing stresses the rock, which fractures after a nearly fixed amount of change and steps the threshold down (the black marks). A landslide removes the damaged rock and the threshold returns to its buttressed value. Right of the cursor it is drawn level, as it stands now.",
+    return GS.ui.curveTip("Threshold", pal.ink, "solid",
+      "The relief the valley wall can hold. The ice buttresses it, on a saturating curve: the response is stretched where the ice is thin and compressed where it is thick, so the threshold hardly moves through the glacials and drops fast in the terminations and when the ice is nearly gone. Each change in buttressing stresses the rock, which fractures after a nearly fixed amount of change and steps the threshold down (the heavy marks). A landslide removes the damaged rock and the threshold returns to its buttressed value. Right of the cursor it is drawn level, as it stands now.",
       "T = T<sub>0</sub> + B·b(H) − D,   B = " + sim.p.B + ",   H<sub>s</sub> = " + sim.p.Hs + ";   fracture: D ← D + W·q;   landslide: D ← 0");
   });
   GS.ui.tip.attach(hitRef, function () {
-    return GS.ui.curveTip("Threshold without damage", pal.limit, "solid", "Buttressing alone: what the threshold would be without fracturing. The gap below it is the damage standing in the rock.", "T<sub>0</sub> + B·b(H)");
+    return GS.ui.curveTip("Threshold without damage", pal.ice, "solid", "Buttressing alone: what the threshold would be without fracturing. The gap below it is the damage standing in the rock.", "T<sub>0</sub> + B·b(H)");
   });
   GS.ui.tip.attach(hitSec, function () {
     var sec = GL.sectionAt(sim, secStates, tc);
@@ -396,7 +408,7 @@
       if (f.cause === "fracture") nf++;
       else if (GL.valueAt(sim.ice, Math.min(f.t + 0.25, sim.p.tmax)) < GL.valueAt(sim.ice, Math.max(f.t - 0.25, 0))) nd++;
     });
-    var h = "<b>Glacier buttressing" + (sim.p.ice === "retreat" ? ", a retreating glacier" : "") + ".</b> The ice raises the threshold, most sensitively where it is thin (saturating); each change in buttressing fractures the rock and steps the threshold down (black marks); erosion raises relief steadily.<br>";
+    var h = "<b>Glacier buttressing" + (sim.p.ice === "retreat" ? ", a retreating glacier" : "") + ".</b> The ice raises the threshold, most sensitively where it is thin (saturating); each change in buttressing fractures the rock and steps the threshold down (heavy marks); erosion raises relief steadily.<br>";
     h += "Landslides: <b>" + n + "</b> (" + nf + " set off by a fracture, " + nd + " as the ice thinned, " + (n - nf - nd) + " reached by erosion)  ·  fractures: <b>" + sim.fracs.length + "</b>";
     if (n) h += "  ·  first landslide " + kyr(sim.fails[0].t);
     d3.select("#readout").html(h);

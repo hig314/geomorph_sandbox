@@ -40,7 +40,7 @@ There is no time step and nothing to tune for stability.
 | 2 | small landslides | d = d_small |
 | 3 | large landslides | d = d_large |
 | 4 | a static limit above; constant earthquakes explain L | C = Ls, f = (Ls − L)/Ls at each instant R reaches L |
-| 5 | the earthquakes drawn: dashed drop-line from Ls to a dot at Ls·(1 − f) | as 4 |
+| 5 | the earthquakes drawn: drop-line (the limit, for that instant) from Ls to a dot at Ls·(1 − f) | as 4 |
 | 6 | a spectrum of earthquakes | Poisson arrivals (rate λ), Gutenberg–Richter magnitudes, seeded |
 | 7 | damage, removed by the next landslide | k > 0 |
 
@@ -102,16 +102,25 @@ increment is an assertion of this figure. "Constant" restores the step 3–5 siz
 
 ## The figure
 
-One SVG, viewBox 1920 × 1080, attributes only (the saved SVG is self-contained). Relief is
-the only heavy line; limits are grey dashes, labelled directly at the right; earthquakes
-are the only colour, filled dots where they fail the slope and open where they do not. No
-ticks or grid: the axes are dimensionless. Two line weights a factor of two apart: full
-weight for axes, relief, limits and circle outlines, half weight for the earthquake
-drop-lines; a double weight is reserved for faded reference lines behind the others. The vertical frame is the same in every step so
+One SVG, viewBox 1920 × 1080, attributes only (the saved SVG is self-contained). The figure is
+relief against its limit, both solid lines (user direction, 2026-12-02; before that relief was
+the black line and the limits grey dashes, the drop-lines red dashes at half weight). Relief
+is the paler, thicker line: weight WR = 1.3·WT = 5.2, in the brown of the cross-section's rock (`rock`,
+lightened to #9c7b60 so that it stands apart from black). The limit is thin and black
+(WL = 2.5, ink), drawn over the relief so it shows where the two coincide (step 1), and
+labelled directly at the right; the earthquake drop-lines are the limit for that instant and
+take the same stroke. Where the limit steps down and stays down (damage, step 7) the step is
+drawn 2.5 times as thick (WS = 6.25, round caps), on top. The earthquake dots belong to the limit and take its
+colour: small solid dots (radius 5.5), black where they fail the slope and grey where they do not (red until 2026-12-02, radius 11, filled and open). The figure has no colour but the rock's brown. No ticks or grid:
+the axes are dimensionless. Axes and circle outlines at WT. The same strokes are used by the
+glacier slide below. Labels (2026-12-02): the vertical axis is named along itself, "Relief vs.
+limit" ("Relief vs. threshold" on the glacier slide); "Relief", in the curve's brown, rides the
+tip of the relief curve and ends at the right with the other curve labels, held 40 below the
+limit so the two never overlap; labels are capitalised. The vertical frame is the same in every step so
 the static limit arrives in empty space. Step 4 shows two lines, "Static limit" above and
 "Limit during earthquakes" below. From step 5 the lower line is gone and the upper one is
 labelled just "Limit": the limit is one curve, level at the static value and dropping down
-each earthquake's dashed line to its dot for that instant. In step 7 the static limit is drawn stepped up to
+each earthquake's vertical line to its dot for that instant. In step 7 the static limit is drawn stepped up to
 the time cursor and level beyond it.
 
 **The cross-section** (added 2026-11-24). A circle of radius 125 inside the axes at the
@@ -319,15 +328,15 @@ the final retreat. With erosion × 0.25 and no weakening: relief builds to 1.49,
 cascade at 130–128.7 ka down to 0.83, and then only at 11.1 and 10.3 ka.
 
 The figure keeps the frame and conventions of the seven steps: the same left, right and top
-edges, axis weight and grey, "Relief" and "Time" (38) where they stand there, curve labels
-(34) at the right, the in-frame sliders at the same place, line weights WT and 2·WT. Relief
-the heavy line; threshold grey dashes, drawn as the step-7 limit is (up to the cursor and
+edges, axis weight and grey, the axis label (along the axis) and "Time" (38) where they stand there, curve labels
+(34) at the right, the in-frame sliders at the same place, and the same strokes (2026-12-02): relief
+solid, WR, in the rock's brown; the threshold solid, thin and black (WL), over the relief, drawn as the step-7 limit is (up to the cursor and
 level beyond it, as it stands now) and labelled at the right; its steps down at fractures
-drawn solid, black (ink), 1.25·WT wide with round caps (so the smallest is a dot), so the stress-induced weakening pops out from
-buttressing (user direction, 2026-11-26, black and thick 2026-11-27, halved and round-capped later that day), while the jump back up at a landslide stays dashed; behind it, at double weight and faded, the threshold without damage
-(T0 + B·b; "Threshold without damage" hides it), so the gap is the damage standing in the
+black, 2.5 times as thick (WS = 6.25) with round caps (so the smallest is a dot), so the stress-induced weakening pops out from
+buttressing (user direction, 2026-11-26, black and thick 2026-11-27, halved and round-capped later that day, 2.5 × the threshold 2026-12-02), while the jump back up at a landslide stays thin; behind both, the threshold without damage
+(T0 + B·b; "Threshold without damage" hides it) in the stroke of the ice-thickness curve of the lower graph (blue, WT; a faded grey line at double weight until 2026-12-02), which it follows, so the gap is the damage standing in the
 rock; the ice panel (shortening the relief axis to 700) a pale blue area with its own axis,
-"200 kyr ago" and the glacial and interglacial periods named under it. Blue for ice is the
+"200 kyr ago" and "Glacial" and "Interglacial" named under it. Blue for ice is the
 one colour the seven steps do not have. Weakening and erosion rate sliders in the
 frame. Embedding as `index.html`: `relief-step` or `deck:step` with `replay` (forwards:
 draw it, in `dur` seconds if given) or without (from a later slide: the whole record);
@@ -335,8 +344,12 @@ clicker keys go back as `deck-key`.
 
 **The cross-section: a glacial trough** (added 2026-11-27 at the user's direction, as the
 seven steps have one). A circle of radius 150 inside the axes at the lower left, below the
-relief line in both histories, shows the same history as a valley: the trough in the middle
-with its glacier, a ridge either side, rock and damage in the colours of the relief figure,
+relief line in both histories, shows the same history as a valley: a little over half a cycle,
+from a bit left of the ridge (on the left) to a bit right of the valley axis and its glacier
+(on the right), as the seven steps have it (2026-12-02; ridge to ridge with the valley in the
+middle before that). The half-spacing is 1.36 radii and a full trough (T0 + B) spans 0.62 of
+the diameter (0.62 radii and 0.46 before), so the section is drawn 2.2 times as wide and 1.35
+times as tall, and its walls less steep. Rock and damage in the colours of the relief figure,
 the glacier a mid blue. A reading of the state at the time cursor (`GS.glacier.sectionAt`),
 with no effect on R(t). Half-section z(x), valley centre at x = 0, crest at x = 1. The surface
 is the lower of two shapes, a U cut by the glacier from the floor up and a straight slope left
@@ -351,7 +364,7 @@ by landslides from the crest down:
     landslide   R → R′: the crest comes down by R − R′, the floor stays. A wedge off the upper
                 wall: the failure surface is a plane from the new crest down to the wall,
                 z(x) = min( z(x), z_crest′ − s·(1 − x) )  for x ≥ x_cut,  s = min(S, s_tan),
-                S = 1.5 (56° as drawn; 1.2 and 43° before 2026-11-27, and the valley drawn narrower, half-spacing 0.62 radii for 0.8, both for steeper walls), s_tan the steepest slope at which a line from the new
+                S = 1.5 (42° as drawn since the half-cycle view of 2026-12-02; 56° from 2026-11-27, when S went from 1.2 to 1.5 and the half-spacing from 0.8 to 0.62 radii, both for steeper walls), s_tan the steepest slope at which a line from the new
                 crest still meets the old surface (the tangent to the trough), x_cut the
                 highest point where the plane meets the old surface. Below x_cut nothing
                 changes, so the floor is always a U. s < S only after a very large drop (R′
