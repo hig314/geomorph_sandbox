@@ -16,8 +16,8 @@
 
   var W = 1920, H = 1080, X0 = 130, X1 = 1590, Y0 = 960, Y1 = 90;
   var THEMES = {
-    light: { bg: "#ffffff", ink: "#1a1a1a", axis: "#9a9a9a", text: "#555555", quake: "#1a1a1a", quakePale: "#9a9a9a", rock: "#9c7b60", weak: "#e2d6c6" },
-    dark:  { bg: "#111111", ink: "#f2f2f2", axis: "#777777", text: "#b8b8b8", quake: "#f2f2f2", quakePale: "#777777", rock: "#a8896f", weak: "#efe6d8" }
+    light: { bg: "#ffffff", ink: "#1a1a1a", axis: "#9a9a9a", text: "#555555", quake: "#1a1a1a", quakePale: "#9a9a9a", rock: "#9c7b60", tex: "#5c4636", weak: "#e2d6c6" },
+    dark:  { bg: "#111111", ink: "#f2f2f2", axis: "#777777", text: "#b8b8b8", quake: "#f2f2f2", quakePale: "#777777", rock: "#a8896f", tex: "#4a3d33", weak: "#efe6d8" }
   };
   // The cross-section: a circle inside the axes at the lower left, just above the time axis and
   // roughly under the first landslide (t = (L − R0)/g at the defaults), below the relief line.
@@ -66,7 +66,7 @@
     frame: M("Sliders in the frame", [],
       "Two sliders, weakening and uplift rate, can sit inside the 16:9 frame under the time axis, where they stay visible in full screen. By default they appear on the last step only. They are the same quantities as the controls of the same name below and move together with them; every other control stays out here as presenter's notes. The saved SVG does not include them.", null),
     section: M("Cross-section", ["z(x) = min( z<sub>relict</sub>(x),  z<sub>valley</sub> + (L<sub>lim</sub> / w)·x ),   z<sub>ridge</sub> − z<sub>valley</sub> = R(t)", "landslide R → R′:  straight line with  ∫cut dx = ∫fill dx", "damaged depth at x:  R · (L<sub>s,0</sub> − L<sub>s</sub>) / L<sub>s,0</sub> · 4s(1 − s),   s = x / x<sub>top of slope</sub>"],
-      "The same history drawn as a slope: two thirds of one cycle of a repeating ridge-and-valley section, rock brown (the colour of the relief line) and air light, ridge on the left and valley on the right so that landslides run the way the figure reads, in the circle at the lower left of the graph. The height from valley floor to ridge crest is the relief on the graph at the time cursor, at every instant. Three rules make the shape. <b>Incision:</b> the valley floor cuts down and a slope at the limiting gradient (the limit's relief over the half-spacing w of ridge and valley) climbs from it; above the point it has reached, the older surface is untouched. Starting from a flat surface this is a V that widens until the flat is gone, which is the limit. <b>Landslide:</b> the slope is replaced by a straight, gentler line that removes exactly as much rock from above as it deposits below, so the crest comes down and the valley floor comes up; the limiting gradient then climbs from the valley again. Where a full-length line would bury the old crest, the crest is left alone and the line ends on the old surface. <b>Weakening:</b> damaged rock is a pale lens under the slope, tapering to nothing at the valley floor and at the top of the slope and thickest half-way up, as fracturing under topographic stress is found to be. Its depth at mid-slope is the same fraction of the slope's height as the limit has lost of its intact value: a limit lowered by a fifth is a lens a fifth as deep as the slope is high. It deepens with every earthquake the slope survives, in step with the limit on the graph, and the landslide that restores the limit removes it. From step 4 the limiting gradient is that of the static limit, which the slope no longer reaches before it fails, so the upper slope stays gentler than the lower. The section is drawn about its mean elevation, which a landslide does not change; uniform uplift and the export of rock by the river are not shown. It is a reading of R(t), with no effect on it; the thin line after a landslide is the surface that failed.",
+      "The same history drawn as a slope: two thirds of one cycle of a repeating ridge-and-valley section, rock brown (the colour of the relief line) and air light, ridge on the left and valley on the right so that landslides run the way the figure reads, in the circle at the lower left of the graph. The height from valley floor to ridge crest is the relief on the graph at the time cursor, at every instant. Three rules make the shape. <b>Incision:</b> the valley floor cuts down and a slope at the limiting gradient (the limit's relief over the half-spacing w of ridge and valley) climbs from it; above the point it has reached, the older surface is untouched. Starting from a flat surface this is a V that widens until the flat is gone, which is the limit. <b>Landslide:</b> the slope is replaced by a straight, gentler line that removes exactly as much rock from above as it deposits below, so the crest comes down and the valley floor comes up; the limiting gradient then climbs from the valley again. Where a full-length line would bury the old crest, the crest is left alone and the line ends on the old surface. <b>Weakening:</b> damaged rock is a pale lens under the slope, tapering to nothing at the valley floor and at the top of the slope and thickest half-way up, as fracturing under topographic stress is found to be. Its depth at mid-slope is the same fraction of the slope's height as the limit has lost of its intact value: a limit lowered by a fifth is a lens a fifth as deep as the slope is high. It deepens with every earthquake the slope survives, in step with the limit on the graph, and the landslide that restores the limit removes it. From step 4 the limiting gradient is that of the static limit, which the slope no longer reaches before it fails, so the upper slope stays gentler than the lower. The section is drawn about its mean elevation, which a landslide does not change; uplift shows only as the bedding rising through the rock (Rock texture), and the export of rock by the river is not shown. It is a reading of R(t), with no effect on it; the thin line after a landslide is the surface that failed.",
       SRC, "asserted"),
     g: M("Uplift rate g", ["dR/dt = g", "saw-tooth period = d / g"],
       "How fast relief grows between failures, as a fraction of the reference rate g<sub>0</sub> that sets the time unit (L/g<sub>0</sub>); the default is the maximum. At zero relief never grows: nothing regenerates what a landslide removes, and the only way to a failure is an earthquake large enough to reach the standing relief, or in the last step enough accumulated damage to bring the limit down to it. It stands for rock uplift and the valley incision that keeps pace with it. Faster uplift rebuilds relief sooner after each landslide, so the slope spends more of its time high: landslides are more frequent, mean relief is higher, and in the last step less damage accumulates before the next failure. Slower uplift leaves the slope low for long stretches, where only the rare large earthquakes reach it. The earthquake sequence does not change with g.", SRC, "asserted"),
@@ -101,6 +101,8 @@
       "How far the largest earthquake pulls the limit down, as a fraction of the static limit as it stands at that moment (so a damaged slope is pulled down from its damaged limit, by the same fraction). Smaller earthquakes depress it in proportion to their shaking amplitude, which at a fixed distance grows about 10<sup>0.5</sup> ≈ 3.2 times per unit of magnitude. Distance to the source is not sampled: every earthquake is treated as equally far away, which is the main thing a real site would add.", "Amplitude scaling c ≈ 0.5 is an assertion of this figure (ground-motion models give roughly 0.3–0.5 for peak acceleration).", "asserted"),
     damage: M("Damage per earthquake k, step 7", ["no failure:  L<sub>s</sub> ← L<sub>s</sub> − k·D = L<sub>s</sub> (1 − k f)", "landslide:  L<sub>s</sub> ← L<sub>s,0</sub>"],
       "The degree of weakening by an earthquake that does not fail the slope: how much of its momentary depression of the limit is left behind as damage. In the frame it is the slider called Weakening. Zero is step 6. The static limit ratchets down with every earthquake that does not cause a landslide, large ones most, so each later earthquake reaches lower and the slope fails sooner than its intact strength would allow. The landslide, when it comes, removes the damaged rock and the static limit returns to its original value. Damage therefore lives for one saw-tooth: the longer a slope goes without failing, the weaker it has become.", SRC, "asserted"),
+    texture: M("Rock texture", ["offset(t) = −(mean elevation of the drawn surface)  (+ g/2 per unit time held at the limit, step 1);   period 1.2 × the circle's diameter"],
+      "Bedding drawn faintly in the rock of the cross-section, as on the glacier slide: folded beds of uneven thickness, cut by a few short faults. It rises through the section as rock uplift carries it towards the surface: the section is drawn about its mean elevation, so the beds rise at the rate the drawn surface is lowered on average. Incision lowers it; a landslide does not (its debris fills the valley), so the beds stand still at a landslide. Because the river re-cuts that debris as part of the growth of relief, a steady saw-tooth lowers the whole surface by d/2 each cycle and the beds rise at half the uplift rate in steps 1–3 (step 1 at the limit taken as step 2 with vanishing landslides), and at 0.15–0.4 of it in steps 4–7, where the slope keeps more of its ridge. The folds and faults are drawn, not modelled. The slider is its contrast; 0 hides it.", SRC, "asserted"),
     seed: M("Random sequence, steps 6–7", ["mulberry32(seed)"],
       "Which sequence of earthquakes is drawn. The same seed always gives the same figure, so a slide can be reproduced; steps 6 and 7 share the sequence, so the only difference between them is the damage.", "core/noise.js", null)
   };
@@ -118,6 +120,7 @@
       options: [{ v: "last", t: "last step only" }, { v: "all", t: "every step" }, { v: "off", t: "hidden" }] },
     { id: "section", label: "Cross-section", type: "select", val: "on", group: "Figure", method: m.section,
       options: [{ v: "on", t: "shown" }, { v: "off", t: "hidden" }] },
+    { id: "texture", label: "Rock texture", type: "range", val: 0.35, min: 0, max: 1, step: 0.05, fmt: function (v) { return v ? v.toFixed(2) : "off"; }, group: "Figure", method: m.texture },
     { id: "g", label: "Uplift rate", type: "range", val: 1, min: 0, max: 1, step: 0.02, fmt: function (v) { return v.toFixed(2) + " × g₀"; }, group: "Relief and landslides", method: m.g },
     { id: "R0", label: "Initial relief", type: "range", val: 0.3, min: 0, max: 1, step: 0.05, fmt: fL, group: "Relief and landslides", method: m.R0 },
     { id: "tmax", label: "Length of record", type: "range", val: 4, min: 2, max: 12, step: 0.5, fmt: fT, group: "Relief and landslides", method: m.tmax },
@@ -177,7 +180,10 @@
   var secG = svg.append("g").style("pointer-events", "none");
   var secAir = secG.append("circle").attr("cx", SEC_X).attr("cy", SEC_Y).attr("r", SEC_R);
   var secIn = secG.append("g").attr("clip-path", "url(#rl-sec)");
-  var secRock = secIn.append("path"), secWeak = secIn.append("path");
+  var secRockClip = svg.select("defs").append("clipPath").attr("id", "rl-rock").append("path");
+  var secRock = secIn.append("path");
+  var secTexG = secIn.append("g").attr("clip-path", "url(#rl-rock)"), secTex = secTexG.append("g");
+  var secWeak = secIn.append("path");
   var secGhost = secIn.append("path").attr("fill", "none").attr("stroke-width", WT / 2);
   var secRing = secG.append("circle").attr("cx", SEC_X).attr("cy", SEC_Y).attr("r", SEC_R).attr("fill", "none").attr("stroke-width", WT);
   // wide invisible strokes that catch the pointer for the curve tooltips (as ui/panels.js)
@@ -247,6 +253,10 @@
     hitSec.style("display", state.section === "off" ? "none" : null);
     secAir.attr("fill", pal.bg); secRock.attr("fill", pal.rock); secWeak.attr("fill", pal.weak);
     secGhost.attr("stroke", pal.axis); secRing.attr("stroke", pal.axis);
+    if (!texBuilt) buildTexture();
+    secTexG.style("display", state.texture > 0 ? null : "none");
+    secTex.selectAll("path.bed").attr("stroke", pal.tex).attr("stroke-opacity", state.texture);
+    secTex.selectAll("path.fault").attr("stroke", pal.tex).attr("stroke-opacity", Math.min(1, 1.5 * state.texture));
 
     quakeG.selectAll("g").remove();
     if (st >= 5) {
@@ -302,6 +312,58 @@
     for (i = n - 2; i >= 0; i--) out.push([2 - pts[i][0], pts[i][1]]);
     return out;
   }
+  // Rock texture (as glacier_app.js): bedding, folded and faulted, one period TEX_P high (more
+  // than the circle's diameter), drawn in copies stacked up the circle and shifted up by the
+  // rock uplift past the datum so far (RL.sectionAt: up).
+  // Beds: y = base_k + fold(x), spacing and weight uneven. Faults: short, steep, each displacing
+  // the beds by ±throw/2·sin(π·s) (s along the fault, so nothing at its tips), dying out
+  // sideways over TEX_DRAG. Everything is periodic in y with period TEX_P.
+  var TEX_P = 2.4 * SEC_R, TEX_DRAG = 70, texBuilt = false;
+  function buildTexture() {
+    var rnd = GS.noise.mulberry32(20261127), n = 18, i, k, sum = 0, gaps = [], beds = [], faults = [], y = 0;
+    for (i = 0; i < n; i++) { gaps.push(0.45 + rnd() * 1.1); sum += gaps[i]; }
+    for (i = 0; i < n; i++) { beds.push({ y: y, w: 1.2 + 3.2 * rnd() * rnd() }); y += gaps[i] * TEX_P / sum; }
+    [[-0.45, 0.20, 68, 22], [0.30, 0.55, -62, 28], [-0.05, 0.88, 74, 16]].forEach(function (f) {
+      faults.push({ xc: SEC_X + f[0] * SEC_R, yc: f[1] * TEX_P, m: 1 / Math.tan(f[2] * Math.PI / 180), h: 0.55 * TEX_P, throw: f[3] });
+    });
+    function fold(x) {
+      var a = 2 * Math.PI * (x - SEC_X) / (1.75 * SEC_R) + 0.6, b = 2 * Math.PI * (x - SEC_X) / (0.62 * SEC_R) + 2.1;
+      return 0.26 * SEC_R * Math.sin(a + 0.55 * Math.sin(a)) + 0.06 * SEC_R * Math.sin(b);
+    }
+    // displacement and the side of each active fault at (x, y); y wraps with period TEX_P
+    function shift(x, y) {
+      var d = 0, sig = "", j, f, dy, xf, side;
+      for (j = 0; j < faults.length; j++) {
+        f = faults[j]; dy = ((y - f.yc) % TEX_P + 1.5 * TEX_P) % TEX_P - 0.5 * TEX_P;
+        if (Math.abs(dy) >= 0.5 * f.h) { sig += "0"; continue; }
+        xf = f.xc + dy * f.m; side = x >= xf ? 1 : -1; sig += side > 0 ? "+" : "-";
+        d += side * 0.5 * f.throw * Math.sin(Math.PI * (dy / f.h + 0.5)) * Math.exp(-Math.abs(x - xf) / TEX_DRAG);
+      }
+      return [d, sig];
+    }
+    var x0 = SEC_X - SEC_R - 6, x1 = SEC_X + SEC_R + 6, d = "", dthin = "", pen, last, xx, yy, sh, seg;
+    beds.forEach(function (bd) {
+      pen = false; last = null; seg = "";
+      for (xx = x0; xx <= x1 + 1e-9; xx += 3) {
+        yy = bd.y + fold(xx); sh = shift(xx, yy);
+        seg += (pen && sh[1] === last ? "L" : "M") + xx.toFixed(1) + "," + (yy + sh[0]).toFixed(1);
+        pen = true; last = sh[1];
+      }
+      bd.d = seg;
+    });
+    var traces = "";
+    faults.forEach(function (f) {
+      traces += "M" + (f.xc - 0.5 * f.h * f.m).toFixed(1) + "," + (f.yc - 0.5 * f.h).toFixed(1) + "L" + (f.xc + 0.5 * f.h * f.m).toFixed(1) + "," + (f.yc + 0.5 * f.h).toFixed(1);
+    });
+    secTex.selectAll("*").remove();
+    // copies: local y = 0 at the top of the circle less one period, four periods down
+    for (k = -1; k <= 2; k++) {
+      var g = secTex.append("g").attr("transform", "translate(0," + (SEC_Y - SEC_R + k * TEX_P).toFixed(1) + ")");
+      beds.forEach(function (bd) { g.append("path").attr("class", "bed").attr("d", bd.d).attr("fill", "none").attr("stroke-width", bd.w).attr("stroke-linecap", "round"); });
+      g.append("path").attr("class", "fault").attr("d", traces).attr("fill", "none").attr("stroke-width", 1.6).attr("stroke-linecap", "round");
+    }
+    texBuilt = true;
+  }
   // Damaged rock: a lens under the slope between the valley floor (x = 0) and the top of the
   // slope xt (the crest, or the edge of what is left of the original flat), of vertical depth
   // lost · 4s(1 − s), s = x / xt: nothing at either end, and at mid-slope lost = weak · R, the
@@ -330,7 +392,10 @@
     var sec = RL.sectionAt(sim, secStates, tc), f = secCycle(sec.pts), top = secPath(f, "M");
     var xa = SEC_X - 2.5 * SEC_R, xb = SEC_X + 2.5 * SEC_R, yb = SEC_Y + 2 * SEC_R;
     var fade = sec.ghost ? Math.max(0, 1 - sec.age / (SEC_GHOST * sim.p.tmax)) : 0;
-    secRock.attr("d", top + "L" + xa + "," + yb + "L" + xb + "," + yb + "Z"); // the mirrored surface ends at the left
+    var dRock = top + "L" + xa + "," + yb + "L" + xb + "," + yb + "Z"; // the mirrored surface ends at the left
+    secRock.attr("d", dRock); secRockClip.attr("d", dRock);
+    if (state.texture > 0) // rock uplift past the datum, in px (the vertical scale of secPath)
+      secTex.attr("transform", "translate(0," + (-((sec.up * 2 * SEC_FILL * SEC_R / Math.max(sim.p.Ls, sim.p.L)) % TEX_P)).toFixed(2) + ")");
     secWeak.attr("d", secLens(sec.pts, sec.weak * sec.R));
     secGhost.attr("d", fade > 0 ? secPath(secCycle(sec.ghost), "M") : null).attr("stroke-opacity", fade);
   }
@@ -470,7 +535,7 @@
     if (id === "stage") {
       if (!samePath(old, sim.path)) { tc = 0; draw(); playing = false; play(); } // a new history: draw it
       else draw();                                                              // same history: keep the cursor, new elements fade in
-    } else if (id !== "theme" && id !== "drawTime" && id !== "drawEarly" && id !== "frame" && id !== "section") {
+    } else if (id !== "theme" && id !== "drawTime" && id !== "drawEarly" && id !== "frame" && id !== "section" && id !== "texture") {
       playing = false; tc = sim.p.tmax; draw();                                 // tuning a parameter: show the whole record
     } else draw();
     syncFrame(); readout(); buttons(); url.write(state);

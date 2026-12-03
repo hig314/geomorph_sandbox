@@ -63,7 +63,7 @@ DEFAULTS = dict(
     tmax=200.0,   # kyr
     dtH=0.25,     # kyr, the ice polyline's grid
     T0=1.0,       # intact threshold with no ice
-    B=0.5,        # buttressing at the largest thickness (fixed)
+    B=1.0,        # buttressing at the largest thickness (fixed); 0.5 until 2026-12-02
     Hs=0.3,       # saturation thickness of buttressing: stretched for thin ice, compressed for thick
     ice="thick",  # ice history: "thick" or "retreat" (ICE)
     sigma=0.09,   # amplitude of the internal fluctuations
@@ -198,10 +198,10 @@ def simulate(params=None):
 #               (the parabola as a polyline on SEC_N cells; the min is exact for polylines).
 #               The U climbs the wall as the floor goes down: the glacier oversteepens the wall
 #   landslide   R -> R': the crest comes down by R - R' and the floor stays. The failure surface
-#               is a plane from the new crest down to the wall, at the slope SEC_S or, where a
+#               is a plane from the new crest down to the wall, at the slope SEC_S*C or, where a
 #               plane that steep would miss the wall, at the steepest slope that still meets it
 #               (s_tan: the tangent from the new crest to the trough):
-#               z(x) = min(old(x), z_crest' - s*(1 - x))  for x >= x_cut,   s = min(SEC_S, s_tan),
+#               z(x) = min(old(x), z_crest' - s*(1 - x))  for x >= x_cut,   s = min(SEC_S*C, s_tan),
 #               x_cut the highest point where the plane meets the old surface; old(x) below it.
 #               A wedge off the upper wall: the trough below x_cut is never touched, so the
 #               floor stays a U. The debris is not kept in the section (it lands on the glacier
@@ -214,7 +214,8 @@ def simulate(params=None):
 SEC_N = 32
 SEC_ICE = 1.0   # ice level above the floor per unit H, in units of C: the thickest ice reaches the highest crest
 SEC_DATUM = 0.45  # the floor is drawn at -SEC_DATUM*C
-SEC_S = 1.5     # slope of a landslide's failure surface (dz/dx in section units; 56 deg as drawn)
+SEC_S = 1.0     # slope of a landslide's failure surface, in units of C = T0 + B per half-spacing (1.5 in
+                # section units at B = 0.5, the value before 2026-12-02; 42 deg as drawn at any B)
 
 def value_at(poly, t):
     """value on a time-ordered polyline at t, after any step at exactly t (as glacier_model.js)"""
@@ -269,14 +270,14 @@ def sec_surface(rel, R, C):
     if rel[0][1] - zv <= EPS: return [v[:] for v in rel]
     return sec_min(rel, sec_trough(zv, max(C, R)))
 
-def sec_landslide(cur, Rn):
+def sec_landslide(cur, Rn, C):
     """(surface, x_cut, slope): the wedge above a plane from the new crest (floor + Rn) is
-    removed. The plane has slope min(SEC_S, s_tan), s_tan the steepest slope at which a line
+    removed. The plane has slope min(SEC_S*C, s_tan), s_tan the steepest slope at which a line
     from the new crest still meets the old surface below it; x_cut is the highest point where
     it does. Below x_cut the old surface is kept."""
     zf = cur[0][1]; zc = zf + Rn
     st = max((zc - v[1]) / (1.0 - v[0]) for v in cur if v[0] < 1.0 - 1e-9)
-    sl = min(SEC_S, st)
+    sl = min(SEC_S * C, st)
     new = sec_min(cur, [[0.0, zc - sl], [1.0, zc]]); i = len(new) - 2
     while i > 0 and new[i][1] < sec_value(cur, new[i][0]) - 1e-12: i -= 1
     xc = new[i][0]
@@ -289,11 +290,11 @@ def section_states(sim):
     """[{t, rel, pre}]: the relict surface from each landslide on; at t = 0 a trough of relief R0
     under a crest at 0, with the failure slope from the crest down to it"""
     p = sim["p"]; C = sec_C(p); R0 = sim["path"][0][1]
-    rel, _, _ = sec_landslide(sec_min([[0.0, 0.0], [1.0, 0.0]], sec_trough(-R0, max(C, R0))), R0)
+    rel, _, _ = sec_landslide(sec_min([[0.0, 0.0], [1.0, 0.0]], sec_trough(-R0, max(C, R0))), R0, C)
     out = [dict(t=0.0, rel=rel, pre=None, ghost=None)]
     for f in sim["fails"]:
         if f["frm"] - f["to"] <= EPS: continue
-        cur = sec_surface(rel, f["frm"], C); rel, xc, sl = sec_landslide(cur, f["to"])
+        cur = sec_surface(rel, f["frm"], C); rel, xc, sl = sec_landslide(cur, f["to"], C)
         # ghost: the part of the old surface that failed (x_cut to the crest)
         out.append(dict(t=f["t"], rel=rel, pre=cur, xcut=xc, slope=sl,
                         ghost=[[xc, sec_value(cur, xc)]] + [v[:] for v in cur if v[0] > xc + 1e-12]))

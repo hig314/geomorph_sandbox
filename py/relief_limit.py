@@ -330,14 +330,20 @@ def ceiling_at(lim, t):
 def section_at(sim, states, t):
     """The section at time t: pts (about its mean elevation), the relief R, the surface the
     last landslide failed from (ghost, same datum) with the time since it (age), and
-    weak = (C0 - C) / C0, the damage standing in the slope."""
+    weak = (C0 - C) / C0, the damage standing in the slope, and up, the rock uplift relative to
+    the drawing datum so far (the texture's offset): the lowering of the mean elevation by the
+    drawn surface, -m (landslide debris stays in the valley and is re-cut by the river as part of
+    g, so in a steady saw-tooth the whole surface lowers d/2 per cycle d/g: the beds rise at g/2
+    in steps 2-3, less in 4-7), plus g/2 times any time relief stands held at the limit (step 1,
+    the limit of step 2 as d -> 0)."""
     p = sim["p"]; S = p["L"] if int(p["stage"]) <= 3 else p["Ls"]
     k = 0
     while k + 1 < len(states) and states[k + 1]["t"] <= t:
         k += 1
     st = states[k]; R = relief_at(sim["path"], t)
     cur = sec_surface(st["rel"], R, S); m = sec_area(cur)
-    return {"pts": [(x, z - m) for x, z in cur], "R": R,
+    gen = R - sim["path"][0][1] + sum(f["from"] - f["to"] for f in sim["fails"] if f["t"] <= t)
+    return {"up": -m + 0.5 * max(0.0, p["g"] * t - gen), "pts": [(x, z - m) for x, z in cur], "R": R,
             "ghost": [(x, z - m) for x, z in st["pre"]] if st["pre"] else None, "age": t - st["t"],
             "weak": max(0.0, (S - ceiling_at(sim["lim"], t)) / S)}
 

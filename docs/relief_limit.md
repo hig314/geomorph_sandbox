@@ -151,8 +151,18 @@ animation, and has no effect on R(t). Half-section z(x), valley at x = 0, ridge 
                 the limit on the graph, and is removed by the landslide that restores the
                 limit. The shape follows studies of fracturing under topographic stress
                 (thickest at mid-slope); the size is the model's, not a stress calculation.
-    datum       the section's mean elevation, which a landslide conserves. Uniform uplift
-                and the river's export of rock are not shown.
+    datum       the section's mean elevation, which a landslide conserves. The river's
+                export of rock is not shown.
+    texture     bedding drawn faintly in the rock (2026-12-02, as on the glacier slide; "Rock
+                texture", URL `texture`, its contrast), rising through the section by
+                up = −m (the drawn surface's mean elevation; + g/2 per unit time held at the
+                limit in step 1, the limit of step 2 as d → 0): the beds rise at the rate the
+                drawn surface is lowered on average, and stand still at a landslide, which
+                conserves m. Because the debris stays in the valley and the river re-cuts it as
+                part of g, a steady saw-tooth lowers the whole surface by d/2 per cycle d/g, so
+                the beds rise at g/2 in steps 1–3 and at 0.15–0.4 g in steps 4–7 (more of the
+                ridge survives a landslide there). py/test_relief_limit.py checks that up never
+                falls, does not jump at a landslide, and runs at exactly g/2 in steps 1–3.
 
 The surface is a concave polyline, so every step is exact except the cut = fill point
 (bisection to round-off). For a short time after a landslide (3 % of the record) the
@@ -252,8 +262,10 @@ under the main graph. Three effects of the glacier, as the user specified them:
                  by min(1, envelope/0.15) so the ice-free spans stay ice-free). ξ: Gaussian knots every 1.5–4 kyr (seeded),
                  cosine-interpolated: the glacier's internal dynamics. Polyline on a 0.25 kyr grid.
     buttressing  T = T0 + B·b − D,  b = (1 − e^(−H/Hs)) / (1 − e^(−1/Hs)), Hs = 0.3, at the
-                 nodes of the ice polyline and linear between them; B = 0.5 (fixed, no
-                 slider). Saturating (user direction, 2026-11-27, replacing √H of 2026-11-26):
+                 nodes of the ice polyline and linear between them; B = 1 (fixed, no
+                 slider; 0.5 until 2026-12-02, when the user doubled it to stretch the
+                 buttressed part of the graph, accepting that the timing of landslides changes
+                 with it, since fracturing, erosion and landslide sizes keep their size). Saturating (user direction, 2026-11-27, replacing √H of 2026-11-26):
                  the response is stretched where the ice is thin and compressed where it is
                  thick (b = 0.16, 0.51, 0.76, 0.94, 1 at H = 0.05, 0.2, 0.4, 0.7, 1; slope at
                  H = 0 26× that at H = 1), so the threshold hardly moves through a glacial and
@@ -306,7 +318,20 @@ linear on each grid cell, so T and R are linear between events and every fractur
 is solved exactly. Three random streams (ice, fracture quotas, landslide sizes) from one
 seed, so the sliders never change the ice record or the order of the draws.
 
-The record starts at R0 = 1.3 T0, above its mean relief and above anything the rock could
+**At B = 1 (since 2026-12-02).** The axis keeps the scale it had (1.65 T0 tall), so it now
+runs from 0.55 to 2.2 T0 and the buttressed part is drawn twice as tall. R0 = 1.3 is unchanged,
+now under the starting threshold (1.82) by much more, so relief first grows for 32 kyr. Thick
+glacier (seed 7): 142 fractures (twice as many: the quota is unchanged and the buttressing
+changes twice as much; drops 0.006–0.029) and 21 landslides, the first at 168 ka, 4 set off by
+a fracture and the other 17 where the ice is thinning, 6 of them in the final plunge (relief
+0.95 at the end; at most 1.89). With weakening at zero, 19 of 20 come where the ice thins.
+**Erosion × 0.25, weakening 0** no longer shows termination II: relief never reaches the
+higher threshold before termination I, and its 6 landslides are at 13.5 and 8.7 ka and in the
+final plunge. Retreating glacier: 309 fractures and 23 landslides, 6 set off by a fracture;
+cascades at 132.8–122.4 ka (1.76 → 0.80) and 16.5–10.2 ka (1.75 → 0.88), one at 0.1 ka; with
+erosion × 0.25 and no weakening, 8, all in the two retreats.
+
+*At B = 0.5 (until 2026-12-02):* The record starts at R0 = 1.3 T0, above its mean relief and above anything the rock could
 hold without ice, under the starting threshold (1.41): a slope held up by the glacier
 (user direction, 2026-11-26). The case it is set up to show is **erosion × 0.25, weakening
 0**: relief builds slowly under the buttressed threshold through the long glacials, to
@@ -347,7 +372,7 @@ seven steps have one). A circle of radius 150 inside the axes at the lower left,
 relief line in both histories, shows the same history as a valley: a little over half a cycle,
 from a bit left of the ridge (on the left) to a bit right of the valley axis and its glacier
 (on the right), as the seven steps have it (2026-12-02; ridge to ridge with the valley in the
-middle before that). The half-spacing is 1.36 radii and a full trough (T0 + B) spans 0.62 of
+middle before that). The half-spacing is 1.36 radii and a full trough (T0 + B, whatever B is) spans 0.62 of
 the diameter (0.62 radii and 0.46 before), so the section is drawn 2.2 times as wide and 1.35
 times as tall, and its walls less steep. Rock and damage in the colours of the relief figure,
 the glacier a mid blue. A reading of the state at the time cursor (`GS.glacier.sectionAt`),
@@ -364,7 +389,8 @@ by landslides from the crest down:
     landslide   R → R′: the crest comes down by R − R′, the floor stays. A wedge off the upper
                 wall: the failure surface is a plane from the new crest down to the wall,
                 z(x) = min( z(x), z_crest′ − s·(1 − x) )  for x ≥ x_cut,  s = min(S, s_tan),
-                S = 1.5 (42° as drawn since the half-cycle view of 2026-12-02; 56° from 2026-11-27, when S went from 1.2 to 1.5 and the half-spacing from 0.8 to 0.62 radii, both for steeper walls), s_tan the steepest slope at which a line from the new
+                S = 1.0·C (in units of the full trough C = T0 + B per half-spacing, so the section
+                draws the same at any B; 1.5 in section units at B = 0.5; 42° as drawn since the half-cycle view of 2026-12-02; 56° from 2026-11-27, when S went from 1.2 to 1.5 and the half-spacing from 0.8 to 0.62 radii, both for steeper walls), s_tan the steepest slope at which a line from the new
                 crest still meets the old surface (the tangent to the trough), x_cut the
                 highest point where the plane meets the old surface. Below x_cut nothing
                 changes, so the floor is always a U. s < S only after a very large drop (R′
@@ -455,7 +481,7 @@ cohesion lost to W·q more damage, and the loss between landslides never exceeds
 settings (2026-11-27). `GS.glacier.fingerprint()` equals the Python line for
 three settings (2026-11-27).
 
-Asserted, open to change: the ice envelope and fluctuation amplitude; B = 0.5 and the
+Asserted, open to change: the ice envelope and fluctuation amplitude; B = 1 and the
 saturating form with Hs = 0.3; that the stress change is the change in buttressing alone (no
 lag); the near-fixed quota (0.025 ± 25 %) and W = 1; damage
 removed by any landslide; relief growth by erosion only (no uplift, no fluvial phase).

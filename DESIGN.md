@@ -286,6 +286,9 @@ The concept is where the user wants it. What the figure has:
   the rock's brown, the limit / threshold thin solid black over it (earthquake drop-lines
   included), its lasting steps down 2.5 × as thick; the glacier slide's undamaged threshold
   in the ice curve's blue; its cross-section a half-cycle, ridge left and valley right
+- rising bedding in the cross-section of the seven steps too (2026-12-02), at the drawn
+  surface's mean erosion rate (g/2 in steps 1–3); glacier buttressing B doubled to 1, the
+  relief axis keeping its scale (0.55–2.2 T0), so landslide timing changed (docs/relief_limit.md)
 
 **Still open on the figure:**
 

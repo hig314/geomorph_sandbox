@@ -277,6 +277,25 @@ wmax = max(rl.section_at(s, states, 4.0 * i / 2000)["weak"] for i in range(2001)
 check("section, step 7: weak = (Ls0 - Ls)/Ls0, zero after every landslide; zero throughout step 6", max(wk) == 0.0 and abs(wmax - (1.6 - min(c for _, c in s["lim"])) / 1.6) < 1e-3 and
       all(rl.section_at(s6, rl.section_states(s6), 4.0 * i / 50)["weak"] == 0.0 for i in range(51)), "largest %.3f" % wmax)
 
+# the texture's offset (rock uplift past the datum): never goes down, does not jump at a
+# landslide (which conserves the mean elevation), and in a steady saw-tooth rises at g/2 (steps
+# 1-3: the surface lowers d/2 per cycle d/g, debris re-cut by the river), less in steps 4-7
+worst_dn = 0.0; worst_jump = 0.0; rates = []; half = []
+for st in range(1, 8):
+    for g in (1.0, 0.37):
+        s = rl.simulate({"stage": st, "g": g, "tmax": 12.0}); states = rl.section_states(s)
+        ts = [12.0 * i / 4000 for i in range(4001)]
+        u = [rl.section_at(s, states, t)["up"] for t in ts]
+        worst_dn = max(worst_dn, max(u[i] - u[i + 1] for i in range(len(u) - 1)))
+        for f in s["fails"]:
+            if 1e-6 < f["t"] < 12.0 - 1e-6:
+                worst_jump = max(worst_jump, abs(rl.section_at(s, states, f["t"])["up"] - rl.section_at(s, states, f["t"] - 1e-9)["up"]))
+        r = (u[-1] - u[len(u) // 2]) / 6.0 / g
+        (half if st <= 3 and g == 1.0 else rates).append(r)
+check("section texture offset: never decreases, no jump at a landslide; steady rate g/2 in steps 1-3, between 0 and g/2 otherwise",
+      worst_dn < 1e-9 and worst_jump < 1e-6 and all(abs(r - 0.5) < 1e-6 for r in half) and all(0.05 < r < 0.55 for r in rates),
+      "worst drop %.1e, worst jump %.1e, steps 1-3 at g = 1: %s, others rate/g %.2f-%.2f" % (worst_dn, worst_jump, " ".join("%.4f" % r for r in half), min(rates), max(rates)))
+
 print("\nsection fingerprints (stage: landslide surfaces, then sum of |z| and vertex count of the section at t = 0.37, 1.91, 3.3; GS.relief.sectionFingerprint(stage))")
 for st in range(1, 8):
     print("  " + rl.section_fingerprint(st))

@@ -151,7 +151,7 @@ check("retreat: no fracture where the ice is gone (buttressing unchanged)",
       all(erosion_on(ir, f["t"] - 1e-9) or erosion_on(ir, f["t"] + 1e-9) for f in sr["fracs"]))
 check("retreat: without ice the threshold is at most T0 (no buttressing)",
       all(T <= 1 + 1e-12 for t, T in sr["thr"] if not erosion_on(ir, t) and not erosion_on(ir, t - 0.25)))
-check("thick history unchanged by the retreat option (fingerprint)", gb.fingerprint() == "909 1001 70 22 1180.597727950 1407.095841027 546.738034185")
+check("thick history unchanged by the retreat option (fingerprint, at the B = 0.5 of when it was pinned)", gb.fingerprint({"B": 0.5}) == "909 1001 70 22 1180.597727950 1407.095841027 546.738034185")
 
 # independent time-stepped integration of the same rules (same random streams, same order)
 def stepped(params, dt):
@@ -193,13 +193,13 @@ for c in [{}, {"W": 0}, {"E": 2}, {"ice": "retreat"}]:
           (math.log(errs[0][1] / errs[-1][1]) / math.log(64), math.log(errs[0][2] / errs[-1][2]) / math.log(64)))
 
 # ---- the cross-section (glacial trough) -------------------------------------------------
-S = gb.SEC_S
+S0 = gb.SEC_S
 def tan_slope(R, C):
     """slope of the tangent from a crest R above the floor to the full trough (the polyline one, as drawn)"""
     return max((R - v[1]) / (1 - v[0]) for v in gb.sec_trough(0.0, max(C, R))[:-1])
 wr = wd = wc = 0.0; ok_mono = ok_rm = ok_scarp = ok_steep = ok_ice = ok_lens = ok_trough = ok_bed = ok_cut = True; nls = 0; removed = 0.0
 for c in SETS + [{"ice": "retreat", "W": 3}, {"W": 3, "E": 3}, {"R0": 0.2}]:
-    s = gb.simulate(c); states = gb.section_states(s); C = gb.sec_C(s["p"])
+    s = gb.simulate(c); states = gb.section_states(s); C = gb.sec_C(s["p"]); S = S0 * C
     for k in range(1, len(states)):
         pre, rel = states[k]["pre"], states[k]["rel"]; f = [f for f in s["fails"] if f["t"] == states[k]["t"] and f["frm"] - f["to"] > gb.EPS][0]
         nls += 1; removed += gb.sec_area(pre) - gb.sec_area(rel)

@@ -66,7 +66,7 @@
     tmax: 200,     // kyr
     dtH: 0.25,     // kyr, the ice polyline's grid
     T0: 1,         // intact threshold with no ice
-    B: 0.5,        // buttressing at the largest thickness (fixed)
+    B: 1.0,        // buttressing at the largest thickness (fixed); 0.5 until 2026-12-02
     Hs: 0.3,       // saturation thickness of buttressing: stretched for thin ice, compressed for thick
     ice: "thick",  // ice history: "thick" or "retreat" (ICE)
     sigma: 0.09,   // amplitude of the internal fluctuations
@@ -208,10 +208,10 @@
   //               (the parabola as a polyline on SEC_N cells; the min is exact for polylines).
   //               The U climbs the wall as the floor goes down: the glacier oversteepens the wall
   //   landslide   R → R′: the crest comes down by R − R′ and the floor stays. The failure surface
-  //               is a plane from the new crest down to the wall, at the slope SEC_S or, where a
+  //               is a plane from the new crest down to the wall, at the slope SEC_S·C or, where a
   //               plane that steep would miss the wall, at the steepest slope that still meets it
   //               (s_tan: the tangent from the new crest to the trough):
-  //               z(x) = min(old(x), z_crest′ − s·(1 − x))  for x ≥ x_cut,   s = min(SEC_S, s_tan),
+  //               z(x) = min(old(x), z_crest′ − s·(1 − x))  for x ≥ x_cut,   s = min(SEC_S·C, s_tan),
   //               x_cut the highest point where the plane meets the old surface; old(x) below it.
   //               A wedge off the upper wall: the trough below x_cut is never touched, so the
   //               floor stays a U. The debris is not kept in the section (it lands on the glacier
@@ -221,7 +221,9 @@
   //   weakening   damage D / T_intact, drawn as a lens under the upper wall (glacier_app.js)
   //   datum       the floor: drawn at −SEC_DATUM·C, so a full trough is about centred
   // Mirrored in py/glacier_buttress.py and checked there. Nothing here feeds back on R(t).
-  var SEC_N = 32, SEC_ICE = 1.0, SEC_S = 1.5, SEC_DATUM = 0.45;
+  // SEC_S in units of C per half-spacing, so the section draws the same at any B (1.5 in section
+  // units at B = 0.5, the value before 2026-12-02)
+  var SEC_N = 32, SEC_ICE = 1.0, SEC_S = 1.0, SEC_DATUM = 0.45;
 
   function secArea(poly, xTo) {
     var a = 0, i, p0, p1, zc;
@@ -277,13 +279,13 @@
     return secMin(rel, secTrough(zv, Math.max(C, R)));
   }
   // {rel, xcut, slope}: the wedge above a plane from the new crest (floor + Rn) is removed. The
-  // plane has slope min(SEC_S, s_tan), s_tan the steepest slope at which a line from the new
+  // plane has slope min(SEC_S·C, s_tan), s_tan the steepest slope at which a line from the new
   // crest still meets the old surface below it; xcut is the highest point where it does. Below
   // xcut the old surface is kept.
-  function secLandslide(cur, Rn) {
+  function secLandslide(cur, Rn, C) {
     var zf = cur[0][1], zc = zf + Rn, st = -Infinity, sl, nw, i, xc, out = [], j;
     for (j = 0; j < cur.length; j++) if (cur[j][0] < 1 - 1e-9) st = Math.max(st, (zc - cur[j][1]) / (1 - cur[j][0]));
-    sl = Math.min(SEC_S, st);
+    sl = Math.min(SEC_S * C, st);
     nw = secMin(cur, [[0, zc - sl], [1, zc]]); i = nw.length - 2;
     while (i > 0 && nw[i][1] < secValue(cur, nw[i][0]) - 1e-12) i--;
     xc = nw[i][0];
@@ -295,12 +297,12 @@
   // under a crest at 0, with the failure slope from the crest down to it.
   function sectionStates(sim) {
     var C = secC(sim.p), R0 = sim.path[0][1], i, f, cur, ls, g, j;
-    var rel = secLandslide(secMin([[0, 0], [1, 0]], secTrough(-R0, Math.max(C, R0))), R0).rel;
+    var rel = secLandslide(secMin([[0, 0], [1, 0]], secTrough(-R0, Math.max(C, R0))), R0, C).rel;
     var out = [{ t: 0, rel: rel, pre: null, ghost: null }];
     for (i = 0; i < sim.fails.length; i++) {
       f = sim.fails[i];
       if (f.from - f.to <= EPS) continue;
-      cur = secSurface(rel, f.from, C); ls = secLandslide(cur, f.to); rel = ls.rel;
+      cur = secSurface(rel, f.from, C); ls = secLandslide(cur, f.to, C); rel = ls.rel;
       g = [[ls.xcut, secValue(cur, ls.xcut)]];             // ghost: the part of the old surface that failed
       for (j = 0; j < cur.length; j++) if (cur[j][0] > ls.xcut + 1e-12) g.push(cur[j].slice());
       out.push({ t: f.t, rel: rel, pre: cur, xcut: ls.xcut, slope: ls.slope, ghost: g });

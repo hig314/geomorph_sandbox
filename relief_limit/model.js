@@ -281,14 +281,21 @@
   }
   // The section at time t: pts (about its mean elevation), the relief R, the surface the
   // last landslide failed from (ghost, same datum) with the time since it (age), and
-  // weak = (C0 − C) / C0, the damage standing in the slope.
+  // weak = (C0 − C) / C0, the damage standing in the slope, and up, the rock uplift relative to
+  // the drawing datum so far (the texture's offset): the lowering of the mean elevation by the
+  // drawn surface, −m (landslide debris stays in the valley and is re-cut by the river as part
+  // of g, so in a steady saw-tooth the whole surface lowers d/2 per cycle d/g: the beds rise at
+  // g/2 in steps 2–3, less in 4–7), plus g/2 times any time relief stands held at the limit
+  // (step 1, the limit of step 2 as d → 0). Mirrored in py/relief_limit.py.
   function sectionAt(sim, states, t) {
-    var S = secSlope(sim.p), k = 0, st, R, cur, m;
+    var S = secSlope(sim.p), k = 0, st, R, cur, m, gen, j;
     while (k + 1 < states.length && states[k + 1].t <= t) k++;
     st = states[k]; R = reliefAt(sim.path, t);
     cur = secSurface(st.rel, R, S); m = secArea(cur);
+    gen = R - sim.path[0][1];                              // relief generated so far, less any held at the limit
+    for (j = 0; j < sim.fails.length && sim.fails[j].t <= t; j++) gen += sim.fails[j].from - sim.fails[j].to;
     function shift(v) { return [v[0], v[1] - m]; }
-    return { pts: cur.map(shift), R: R, ghost: st.pre ? st.pre.map(shift) : null, age: t - st.t,
+    return { up: -m + 0.5 * Math.max(0, sim.p.g * t - gen), pts: cur.map(shift), R: R, ghost: st.pre ? st.pre.map(shift) : null, age: t - st.t,
              weak: Math.max(0, (S - ceilingAt(sim.lim, t)) / S) };
   }
   // Same line as py/test_relief_limit.py prints.

@@ -30,7 +30,7 @@
   // Line weights and colours, shared with app.js: relief WR (1.3 × WT) in the rock's brown; the threshold
   // thin (WL) and black, drawn over the relief; its steps down at fractures 2.5 times as thick
   // (WS). Axes and circle outlines WT.
-  var WT = 4, WR = 1.3 * WT, WL = 2.5, WS = 2.5 * WL, FONT = "Helvetica Neue, Helvetica, Arial, sans-serif";
+  var REL_SPAN = 1.65, WT = 4, WR = 1.3 * WT, WL = 2.5, WS = 2.5 * WL, FONT = "Helvetica Neue, Helvetica, Arial, sans-serif";
   var W_REF = GL.DEFAULTS.W; // weakening at "× 1"
   // glacial stages, labelled under the ice panel's time axis: [age at the label, text, anchor]
   var PHASES = [[155, "Glacial", "middle"], [123, "Interglacial", "middle"], [62, "Glacial", "middle"], [0, "Interglacial", "end"]];
@@ -60,7 +60,7 @@
     ref: M("Threshold without damage", ["T<sub>intact</sub> = T<sub>0</sub> + B·b(H),   b = (1 − e<sup>−H/H<sub>s</sub></sup>) / (1 − e<sup>−1/H<sub>s</sub></sup>),   H<sub>s</sub> = 0.3"],
       "A line in the blue of the ice-thickness curve in the lower graph, which it follows: what the threshold would be with buttressing alone and no fracturing. The gap between it and the black threshold is the damage standing in the rock at that moment; it closes at every landslide.", SRC, null),
     R0: M("Initial relief R<sub>0</sub>", ["R(200 ka) = R<sub>0</sub>"],
-      "Relief at the start of the record, 200 kyr ago, as a multiple of the ice-free threshold T<sub>0</sub>. The default, 1.3, is above the mean relief of the record and above what the rock could hold without ice: the slope starts out held up by the glacier. With weakening at zero and a slow erosion rate (about 0.25) relief then builds slowly under the buttressed threshold through the long glacials and fails when the ice thins. A low value gives a long ramp of growing relief before the first failure.", SRC, "asserted"),
+      "Relief at the start of the record, 200 kyr ago, as a multiple of the ice-free threshold T<sub>0</sub>. The default, 1.3, is above what the rock could hold without ice, so the slope starts out held up by the glacier, and below the threshold under thick ice, so relief first grows for some 30 kyr before the first landslide. With weakening at zero and a slow erosion rate (about 0.25) relief then builds slowly under the buttressed threshold through the long glacials and fails when the ice thins. A low value gives a long ramp of growing relief before the first failure.", SRC, "asserted"),
     ice: M("Glacier history", ["thick:  H ≥ 0.05 throughout;  interglacials keep ~40 % of the glacial maximum; plunge in the last 600 years", "retreating:  H = 0 from 128 to 118 ka and from 10 to 4.5 ka;  re-advance to a maximum at 0.3 ka;  H = 0 today"],
       "Which ice history the slope lives through. Both share the two glacials and the glacier's own few-thousand-year fluctuations. <b>Thick</b>: the glacier never leaves; it thins in the interglacials and plunges with climate change at the end. <b>Retreating</b>: the glacier retreats completely early in the last interglacial and early in the Holocene, re-advances in the late Holocene (a Little Ice Age maximum about 300 years ago) and then retreats completely. With no ice there is no buttressing (the threshold is the ice-free one, less any damage), no glacial erosion (relief stands still) and no change in buttressing to fracture the rock.", SRC, "asserted"),
     seed: M("Random sequence", ["mulberry32(seed): ice fluctuations; seed + 2000003: fracture quotas (± 25 %); seed + 1000003: landslide sizes"],
@@ -70,7 +70,7 @@
   var specs = [
     { id: "weak", label: "Weakening", type: "range", val: 1, min: 0, max: 3, step: 0.05, fmt: function (v) { return "× " + v.toFixed(2); }, group: "Glacier", method: m.weak },
     { id: "erosion", label: "Erosion rate", type: "range", val: 1, min: 0, max: 3, step: 0.05, fmt: function (v) { return "× " + v.toFixed(2); }, group: "Glacier", method: m.erosion },
-    { id: "R0", label: "Initial relief", type: "range", val: 1.3, min: 0.2, max: 1.5, step: 0.05, fmt: function (v) { return v.toFixed(2) + " T₀"; }, group: "Glacier", method: m.R0 },
+    { id: "R0", label: "Initial relief", type: "range", val: 1.3, min: 0.2, max: 2, step: 0.05, fmt: function (v) { return v.toFixed(2) + " T₀"; }, group: "Glacier", method: m.R0 },
     { id: "ice", label: "Glacier history", type: "select", val: "thick", group: "Glacier", method: m.ice,
       options: [{ v: "thick", t: "thick" }, { v: "retreat", t: "retreating" }] },
     { id: "seed", label: "Random sequence", type: "range", val: 7, min: 1, max: 99, step: 1, group: "Glacier", method: m.seed },
@@ -153,9 +153,9 @@
   var hitSec = svg.append("circle").attr("cx", SEC_X).attr("cy", SEC_Y).attr("r", SEC_R).attr("fill", "transparent").style("pointer-events", "all").style("cursor", "help");
   var secStates = null;
 
-  var sim = null, pal = THEMES.light, tc = 0, playing = false, lastNow = 0, yMax = 1.65, pace = 0, slow = 1, SLOW = 5;
+  var sim = null, pal = THEMES.light, tc = 0, playing = false, lastNow = 0, yMax = 2.2, yMin = 0.55, pace = 0, slow = 1, SLOW = 5;
   function x(t) { return X0 + (X1 - X0) * t / sim.p.tmax; }
-  function y(r) { return Y0 - (Y0 - Y1) * r / yMax; }
+  function y(r) { return Y0 - (Y0 - Y1) * (r - yMin) / (yMax - yMin); }
   function yi(h) { return IY0 - (IY0 - IY1) * h / HMAX; }
   function poly(pts, fy) {
     var s = "", i;
@@ -175,7 +175,9 @@
     sim = GL.simulate(modelParams());
     var p = sim.p, ice = sim.ice;
     pal = THEMES[state.theme] || THEMES.light;
-    yMax = 1.1 * (p.T0 + p.B);
+    // The relief axis is REL_SPAN·T0 tall whatever B is (the scale it had at B = 0.5), with its
+    // top at 1.1·(T0 + B); since B became 1 (2026-12-02) it starts at 0.55 T0, below the floor.
+    yMax = 1.1 * (p.T0 + p.B); yMin = Math.max(0, yMax - REL_SPAN * p.T0);
     d3.select("#stage").style("background", pal.bg);
     bg.attr("fill", pal.bg);
     axis.attr("stroke", pal.axis);
