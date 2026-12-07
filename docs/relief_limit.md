@@ -579,7 +579,9 @@ The "Time" label moved from the right end of the slider row to the middle of the
 the stage labels and the sliders (34 px); the slider row moved down 17 px to make room, and the
 retreat slider is wider (22 cqw) for its longer name.
 
-**Landslide size (2026-12-06, user direction).** A slider, in the frame and below it: `size`,
+**Landslide size (2026-12-06, user direction).** A setting below the frame, with no slider in the
+frame (it was there for one deploy; the user wants it constant while presenting and set from
+the deck editor's Settings… panel, which reads the controls below the frame): `size`,
 × 0.2 to × 3, default 1. It multiplies the range the landslide sizes are drawn from, d from the
 power law on size·[dMin, dMax] = size·[0.05, 0.5] T0, and nothing else: the ice, the fracture
 quotas and the order of the random draws are as before, and size = 1 is the model as it was.
@@ -591,8 +593,7 @@ Landslides over the record, thick / retreating: 70 / 77 at × 0.2, 39 / 40 at ×
 × 1, 11 / 14 at × 2, 9 / 12 at × 3; mean drop 0.037 to 0.31 T0 (thick). Checks (228, all pass):
 the general checks on four size settings; size = s gives the fingerprint of dMin, dMax scaled
 by s; fewer and larger landslides as size grows, in both histories. Browser fingerprints equal
-Python's for three size settings and the defaults. The in-frame row now holds five sliders for
-the retreating glacier, each as wide as its label needs.
+Python's for three size settings and the defaults.
 
 Asserted, open to change: the ice envelope and fluctuation amplitude; B = 1 (now a slider) and the
 saturating form with Hs = 0.3; that the stress change is the change in buttressing alone (no
