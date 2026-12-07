@@ -595,6 +595,29 @@ the general checks on four size settings; size = s gives the fingerprint of dMin
 by s; fewer and larger landslides as size grows, in both histories. Browser fingerprints equal
 Python's for three size settings and the defaults.
 
+**Landslide size does not scale with relief (2026-12-06, user direction).** The user: the
+limit to how high the mountain can stand varies, and a mountain that passes it may fail big;
+the figure had large failures under thick ice and mostly tiny ones with no ice, which is
+wrong. The cause was the rule of 2026-11-27, R ← max(T − d, floor + (1 − dFrac)·(R − floor)):
+with no ice the threshold is at most 0.3 T0 above the frictional floor, so the floor and the
+half-of-what-stands-above-it cap cut the drops short there and nowhere else. The rule is now
+R ← T − d: the drop is the size drawn, at any relief, ice or damage. The floor remains what
+damage cannot take (Dc = T0 − floor, so T ≥ floor + B·b); relief can now go below it, to
+floor − size·dMax at the lowest (0.2 T0 at × 1), and the graph's foot follows where it does.
+`capped = 1` (model only, no control) is the old rule. Over 40 seeds of the retreating
+history, the mean drop with little or no ice (H < 0.2) against that under thick ice (H ≥ 0.6):
+0.133 against 0.132 T0 now, no drop cut short; 0.109 against 0.133 before, 107 cut short. The
+default thick record is unchanged (the cap never bound there); the default retreating record
+has 22 landslides for 24. The numbers under "Landslide size" above were taken with the old
+rule: the upper end no longer saturates (× 3: 8 landslides in either history, the largest
+0.84 T0 against 0.56). Checks (249, all pass): every drop is the size drawn (more only where a fracture
+stepped the threshold below the relief); relief never below floor − size·dMax; capped = 1
+reproduces the earlier fingerprints; the comparison by ice above. The time-stepped reference
+for the default retreating history now agrees only at its finest step: a landslide falls
+0.0002 kyr before a fracture, and a coarser step takes them in the other order and loses a
+later landslide; a retreating history without such a tie (seed 5) converges at every step and
+carries the order check. Browser fingerprints equal Python's.
+
 Asserted, open to change: the ice envelope and fluctuation amplitude; B = 1 (now a slider) and the
 saturating form with Hs = 0.3; that the stress change is the change in buttressing alone (no
 lag); the near-fixed quota (0.025 ± 25 %) and W = 1; damage

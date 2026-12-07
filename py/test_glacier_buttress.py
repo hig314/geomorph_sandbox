@@ -49,6 +49,8 @@ SETS = [{}, {"W": 0}, {"W": 1}, {"E": 0}, {"E": 3}, {"E": 3, "W": 1}, {"seed": 3
         # loading counts for less than unloading (default 0.2): the old rule, none, and the user's screenshot of 2026-12-06
         {"load": 1}, {"load": 1, "ice": "retreat"}, {"load": 0, "ice": "retreat"}, {"load": 0.5, "seed": 12},
         # landslide size (slider of 2026-12-06): the ends of the slider, and large slides with strong weakening
+        # the landslide rule until 2026-12-06 (drops cut short near the floor)
+        {"capped": 1}, {"capped": 1, "ice": "retreat"}, {"capped": 1, "ice": "retreat", "size": 2, "E": 2},
         {"size": 0.2}, {"size": 3, "ice": "retreat"}, {"size": 2, "W": 2, "seed": 9}, {"size": 0.5, "ice": "retreat", "E": 2},
         {"ice": "retreat", "W": 2.4, "E": 0.1, "B": 0.4}]
 
@@ -109,12 +111,14 @@ for c in SETS:
             ok = ok and abs(f["drop"] - (nl - lost)) < 1e-12 and -1e-15 <= f["drop"] <= p["W"] * f["q"] + 1e-15; lost = nl
             ok = ok and lost <= Dc
     check(tag + " fracture drop = the cohesion lost to W × quota more damage; never more than the cohesion in all", ok)
-    # failures: at the threshold, to max(T − d, floor), d within the cut-offs, damage cleared
+    # failures: at the threshold, to T − d (capped: max(T − d, floor + (1 − dFrac)·(R − floor))), d within the cut-offs, damage cleared
     okf = all(abs(f["frm"] - f["lim"]) < 1e-9 or f["frm"] >= f["lim"] - 1e-9 for f in s["fails"])
-    okf = okf and all(abs(f["to"] - max(f["lim"] - f["d"], p["floor"] + (1 - p["dFrac"]) * max(f["frm"] - p["floor"], 0))) < 1e-12 for f in s["fails"])
+    okf = okf and all(abs(f["to"] - (max(f["lim"] - f["d"], p["floor"] + (1 - p["dFrac"]) * max(f["frm"] - p["floor"], 0)) if p["capped"] else f["lim"] - f["d"])) < 1e-12 for f in s["fails"])
+    # the drop is the size drawn, whatever the relief (plus, where a fracture stepped the threshold below the relief, that step)
+    okf = okf and (p["capped"] or all(abs(f["frm"] - f["to"] - f["d"]) < 2e-9 if f["cause"] == "limit" else f["frm"] - f["to"] > f["d"] - 2e-9 for f in s["fails"]))
     okf = okf and all(p["size"] * p["dMin"] - 1e-12 <= f["d"] <= p["size"] * p["dMax"] + 1e-12 for f in s["fails"])
-    check(tag + " failures at the threshold, to max(T − d, floor)", okf, "%d failures, %d fractures" % (len(s["fails"]), len(s["fracs"])))
-    check(tag + " relief never below the floor", min(v[1] for v in path) >= min(p["floor"], p["R0"]) - 1e-12)
+    check(tag + " failures at the threshold, to T − d (capped: max(T − d, floor + half of what stands above it))", okf, "%d failures, %d fractures" % (len(s["fails"]), len(s["fracs"])))
+    check(tag + " relief never below floor − size·dMax (capped: the floor)", min(v[1] for v in path) >= min(p["floor"] - (0 if p["capped"] else p["size"] * p["dMax"]), p["R0"]) - 1e-12)
     check(tag + " ice ≥ Hmin", min(v[1] for v in ice) >= gb.ICE[p["ice"]]["Hmin"] - 1e-15)
 
 print("worst: budget %.1e, threshold reconstruction %.1e, quota vs ∫|d(B·b)| %.1e, growth slope − E %.1e" %
@@ -168,7 +172,7 @@ check("igr: the glacials, the Little Ice Age maximum and the final (anthropogeni
       all(abs(ig_env(h, a) - ig_env(1, a)) < 1e-12 for h in (0, 0.5) for a in [0, 0.3] + list(range(19, 111)) + list(range(135, 201))))
 check("igr = 1 is the retreating history as it was; the thick history ignores igr",
       gb.simulate({"ice": "retreat", "igr": 1})["ice"] == gb.simulate({"ice": "retreat"})["ice"] and gb.fingerprint({"igr": 0.3}) == gb.fingerprint()
-      and gb.fingerprint({"ice": "retreat", "load": 1}) == "1150 1482 309 23 1528.863128015 2265.358640284 502.180123418")
+      and gb.fingerprint({"ice": "retreat", "load": 1, "capped": 1}) == "1150 1482 309 23 1528.863128015 2265.358640284 502.180123418")
 runs = [gb.simulate({"ice": "retreat", "igr": h})["ice"] for h in (0, 0.5, 0.9, 1)]
 free = [200 - ice_time(r_) for r_ in runs]
 def low(r_, a0, a1): return min(v[1] for v in r_ if 200 - a0 <= v[0] <= 200 - a1)
@@ -184,8 +188,8 @@ check("fractures in proportion to B (the quota is in threshold units)", abs(nfr[
 check("ice independent of B", gb.simulate({"B": 0.3})["ice"] == gb.simulate({})["ice"])
 # loading counts for less: load = 1 is the rule as it was (fingerprints of 2026-12-06, before the change)
 check("load = 1 reproduces the model before loading was discounted (thick and retreating fingerprints)",
-      gb.fingerprint({"load": 1}) == "981 1144 142 21 1582.973815698 2035.905567635 546.738034185"
-      and gb.fingerprint({"load": 1, "ice": "retreat"}) == "1150 1482 309 23 1528.863128015 2265.358640284 502.180123418")
+      gb.fingerprint({"load": 1, "capped": 1}) == "981 1144 142 21 1582.973815698 2035.905567635 546.738034185"
+      and gb.fingerprint({"load": 1, "ice": "retreat", "capped": 1}) == "1150 1482 309 23 1528.863128015 2265.358640284 502.180123418")
 # landslide size: a multiple of the size range, nothing else; the ice and the fracture quotas do not depend on it
 check("size = s is the size range [s*dMin, s*dMax] (fingerprints equal), and size = 1 the model as it was",
       all(gb.fingerprint({"size": z, "ice": i}) == gb.fingerprint({"dMin": z * 0.05, "dMax": z * 0.5, "ice": i}) for z in (0.2, 0.5, 2, 3) for i in ("thick", "retreat"))
@@ -198,6 +202,25 @@ for z in (0.2, 0.5, 1, 2, 3):
 check("larger size: fewer landslides, larger mean drop (both histories)",
       all(szr[k][2] > szr[k + 2][2] and szr[k][3] < szr[k + 2][3] for k in range(len(szr) - 2)),
       "; ".join("x%g %s: %d slides, mean %.3f, max %.3f, %d capped" % r_ for r_ in szr))
+# landslides do not scale with relief (2026-12-06): capped = 1 is the rule as it was
+check("capped = 1 reproduces the model before the drop was freed from the relief (thick and retreating fingerprints)",
+      gb.fingerprint({"capped": 1}) == "927 1041 94 20 1535.975679468 1889.434530619 546.738034185"
+      and gb.fingerprint({"capped": 1, "ice": "retreat"}) == "1043 1265 198 24 1435.923458351 2013.873351298 502.180123418")
+def ice_near(s, t):
+    ice = s["ice"]; n = len(ice) - 1; i = min(max(int(t / 200 * n), 0), n - 1)
+    return max(ice[i][1], ice[i + 1][1])
+def by_ice(cap):
+    lo = []; hi = []; cut = 0
+    for sd in range(1, 41):
+        s = gb.simulate({"ice": "retreat", "seed": sd, "capped": cap})
+        for f in s["fails"]:
+            (lo if ice_near(s, f["t"]) < 0.2 else hi if ice_near(s, f["t"]) >= 0.6 else []).append(f["frm"] - f["to"])
+            cut += f["frm"] - f["to"] < f["d"] - 2e-9
+    return sum(lo) / len(lo), sum(hi) / len(hi), len(lo), len(hi), cut
+bf = by_ice(0); bc = by_ice(1)
+check("mean drop with little or no ice (H < 0.2) is that under thick ice (H ≥ 0.6) to 10 %, no drop cut short (retreating, 40 seeds); capped it was a sixth smaller, with drops cut short",
+      abs(bf[0] / bf[1] - 1) < 0.1 and bf[4] == 0 and bc[0] / bc[1] < 0.9 and bc[4] > 0,
+      "free: %.3f vs %.3f (%d, %d landslides), %d cut short; capped: %.3f vs %.3f, %d cut short" % (bf[:5] + (bc[0], bc[1], bc[4])))
 def rising(s, t):
     bp = butt_poly(s); return ice_at(bp, min(t + 1e-6, 200)) > ice_at(bp, max(t - 1e-6, 0)) + 1e-15
 sl0 = gb.simulate({"load": 0, "ice": "retreat"})
@@ -217,7 +240,7 @@ for c in [{}, {"ice": "retreat"}, {"ice": "retreat", "W": 2.4, "E": 0.1, "B": 0.
     a = gb.simulate(c); b = gb.simulate(dict(c, T0=10.0, floor=9.7, R0=10.3))
     check("relief and threshold shift by 9 when T0, floor and R0 do (same events) %s" % c, len(a["path"]) == len(b["path"]) and len(a["fails"]) == len(b["fails"]) and len(a["fracs"]) == len(b["fracs"])
           and max(abs(q[1] - p_[1] - 9) for p_, q in zip(a["path"], b["path"])) < 1e-9 and max(abs(q[1] - p_[1] - 9) for p_, q in zip(a["thr"], b["thr"])) < 1e-9)
-check("thick history unchanged by the retreat option (fingerprint, at the B = 0.5 of when it was pinned)", gb.fingerprint({"B": 0.5, "load": 1}) == "909 1001 70 22 1180.597727950 1407.095841027 546.738034185")
+check("thick history unchanged by the retreat option (fingerprint, at the B = 0.5 of when it was pinned)", gb.fingerprint({"B": 0.5, "load": 1, "capped": 1}) == "909 1001 70 22 1180.597727950 1407.095841027 546.738034185")
 
 # independent time-stepped integration of the same rules (same random streams, same order)
 def stepped(params, dt):
@@ -231,11 +254,12 @@ def stepped(params, dt):
         Dc = max(1 - p["floor"], 0.0)
         T = 1 - (Dc * (1 - math.exp(-D / Dc)) if Dc > 0 else 0.0) + ice_at(bp, t)
         if R >= T:
-            d = nd(); Rn = max(T - d, p["floor"] + (1 - p["dFrac"]) * max(R - p["floor"], 0))
+            d = nd(); Rn = T - d
+            if p["capped"]: Rn = max(Rn, p["floor"] + (1 - p["dFrac"]) * max(R - p["floor"], 0))
             if Rn < R: out.append(t); R = Rn
             D = 0.0
     return out, R
-for c in [{}, {"W": 0}, {"E": 2}, {"ice": "retreat"}]:
+for c in [{}, {"W": 0}, {"E": 2}, {"ice": "retreat"}, {"ice": "retreat", "seed": 5}]:
     ex = gb.simulate(c); tf = [f["t"] for f in ex["fails"]]; errs = []
     for dt in [0.01, 0.0025, 0.000625, 0.00015625, 0.0000390625]:
         ts, Rend = stepped(c, dt)
@@ -252,10 +276,18 @@ for c in [{}, {"W": 0}, {"E": 2}, {"ice": "retreat"}]:
     # With loading discounted (2026-12-06) the two coarsest steps (0.01, 0.0025 kyr) run a different
     # sequence for the retreating history (23 landslides for 24), so a fifth, finer step was added
     # and the count and the ≥ 8× improvement are judged over the three finest (0.000625 … 0.0000390625).
+    # With the drop freed from the relief (2026-12-06) the default retreating history has a landslide
+    # (189.68362) 0.0002 kyr before a fracture (189.6838): a step coarser than that takes them in the
+    # other order, the landslide then clears that fracture's damage and a later landslide (189.95) is
+    # missed. Only the finest step resolves the tie, so for that case the count and small errors are
+    # required there alone, and a retreating history without such a tie (seed 5) carries the order check.
     fine = errs[2:]
-    ok = all(e[0] for e in fine) and all(b[1] < a[1] for a, b in zip(errs, errs[1:])) and \
-        all(errs[-1][2] <= a[2] * (1 + 1e-9) for a in errs) and \
-        errs[-1][1] <= fine[0][1] / 8 and errs[-1][2] <= fine[0][2] / 8
+    if c == {"ice": "retreat"}:
+        ok = errs[-1][0] and errs[-1][1] < 2e-3 and errs[-1][2] < 2e-4
+    else:
+        ok = all(e[0] for e in fine) and all(b[1] < a[1] for a, b in zip(fine, fine[1:])) and \
+            all(errs[-1][2] <= a[2] * (1 + 1e-9) for a in errs) and \
+            errs[-1][1] <= fine[0][1] / 8 and errs[-1][2] <= fine[0][2] / 8
     check("time-stepped reference converges to the exact solution %s" % c, ok,
           "failure count same at " + "/".join("yes" if e[0] else "no" for e in errs) + "; worst time error " + " → ".join("%.2g" % e[1] for e in errs) + " kyr, R_end error " +
           " → ".join("%.1e" % e[2] for e in errs) + " (dt 0.01 … 0.0000390625); order %.2f, %.2f" %

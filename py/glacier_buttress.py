@@ -38,7 +38,9 @@ thickness (0..1).
   relief      dR/dt = E where there is ice (glacial erosion, constant), 0 on an ice-free grid
               cell (both ends H = 0); with "thick" ice is present the whole time
   failure     where R reaches T (erosion, or T falling as the ice thins) or a fracture
-              steps T to or below R:  R <- max(T - d, floor + (1 - dFrac)*(R - floor)), then Dmg <- 0;
+              steps T to or below R:  R <- T - d, then Dmg <- 0: the drop does not depend on the
+              relief, the ice or the damage (user direction 2026-12-06). Until then (capped = 1)
+              R <- max(T - d, floor + (1 - dFrac)*(R - floor)). R >= floor - size*dMax;
               d from a truncated power law on size*[dMin, dMax] (its own stream); size is the
               "Landslide size" slider (2026-12-06), 1 = the sizes until then; dFrac does not scale
 
@@ -88,8 +90,8 @@ DEFAULTS = dict(
     qMean=0.025,  # mean change in buttressing between fractures (threshold units)
     qJit=0.25,    # quota spread: q uniform in qMean*(1 ± qJit)
     R0=1.3,      # above the mean relief and the ice-free threshold: a slope held up by the ice
-    dFrac=0.5,    # a landslide takes at most this fraction of the relief standing above the floor, so
-                  # relief nears the floor by ever smaller drops and never sits on it
+    capped=0,     # 1: the rule until 2026-12-06, a landslide leaves relief at or above floor + (1 - dFrac)*(R - floor)
+    dFrac=0.5,    # capped only: a landslide takes at most this fraction of the relief standing above the floor
     floor=0.7,    # frictional floor: broken rock still stands at its friction angle, so no landslide
                   # leaves less relief than this (py/xsection_experiment.py); was 0.165 until 2026-11-27
     dMin=0.05, dMax=0.5, dAlpha=1.0,
@@ -173,7 +175,9 @@ def simulate(params=None):
     def fail(cause):
         nonlocal R, Dmg, Draw
         T = T0 - Dmg + Bt
-        d = nextD(); Rn = max(T - d, floor + (1.0 - p["dFrac"]) * max(R - floor, 0.0))
+        d = nextD(); Rn = T - d
+        if p["capped"]:
+            Rn = max(Rn, floor + (1.0 - p["dFrac"]) * max(R - floor, 0.0))
         if Rn < R:
             fails.append(dict(t=t, frm=R, to=Rn, d=d, lim=T, dmg=Dmg, cause=cause))
             R = Rn; path.append([t, R])

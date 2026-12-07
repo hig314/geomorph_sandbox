@@ -40,11 +40,14 @@
  *   relief      dR/dt = E where there is ice (glacial erosion, constant), 0 on an ice-free grid
  *               cell (H = 0 at both ends); with "thick" ice is present the whole time
  *   failure     where R reaches T (erosion, or T falling as the ice thins) or a fracture steps
- *               T to or below R:  R ← max(T − d, floor + (1 − dFrac)·(R − floor)), then Dmg ← 0; d from a truncated
+ *               T to or below R:  R ← T − d, then Dmg ← 0: the drop does not depend on the
+ *               relief, the ice or the damage (user direction 2026-12-06: the limit a wall can
+ *               stand at varies, and a wall that passes it may fail big at any relief). Until
+ *               then (p.capped = 1) R ← max(T − d, floor + (1 − dFrac)·(R − floor)), which cut
+ *               landslides short on a low, ice-free wall. The floor still bounds the damage
+ *               (Dc), so T ≥ floor + B·b and R ≥ floor − size·dMax. d from a truncated
  *               power law on size·[dMin, dMax] (its own stream, as model.js); size is the
- *               "Landslide size" slider (2026-12-06), 1 = the sizes until then. The cap
- *               dFrac does not scale: a landslide still takes at most half the relief above
- *               the floor, so large sizes are cut short on a low wall
+ *               "Landslide size" setting (2026-12-06), 1 = the sizes until then
  *
  * H and b are linear on each grid cell, so T and R are linear between events and every event time
  * is exact. Mirrored in py/glacier_buttress.py; validated in py/test_glacier_buttress.py
@@ -94,10 +97,11 @@
     qMean: 0.025,  // mean change in buttressing between fractures (threshold units)
     qJit: 0.25,    // quota spread: q uniform in qMean·(1 ± qJit)
     R0: 1.3,       // above the mean relief and the ice-free threshold: a slope held up by the ice
-    dFrac: 0.5,    // a landslide takes at most this fraction of the relief standing above the floor, so
-                   // relief nears the floor by ever smaller drops and never sits on it
-    floor: 0.7,    // frictional floor: broken rock still stands at its friction angle, so no landslide
-                   // leaves less relief than this (py/xsection_experiment.py); was 0.165 until 2026-11-27
+    capped: 0,     // 1: the landslide rule until 2026-12-06 (relief kept at or above floor + (1 − dFrac)·(R − floor))
+    dFrac: 0.5,    // capped only: a landslide takes at most this fraction of the relief standing above the floor
+    floor: 0.7,    // frictional floor: damage takes only the cohesion above it (Dc = T0 − floor), so the
+                   // threshold never falls below floor + B·b (py/xsection_experiment.py); was 0.165 until
+                   // 2026-11-27. With capped it also bounds what a landslide leaves
     dMin: 0.05, dMax: 0.5, dAlpha: 1,
     size: 1,       // landslide size: multiplies dMin and dMax (a slider since 2026-12-06); kept above 0.01
     seed: 7
@@ -173,7 +177,8 @@
     var i, t1, H1, s, Ec, gap, closing, tf, tq, tn, dt, Told;
 
     function fail(cause) {
-      var T = T0 - Dmg + Bt, d = nextD(), Rn = Math.max(T - d, floor + (1 - p.dFrac) * Math.max(R - floor, 0));
+      var T = T0 - Dmg + Bt, d = nextD(), Rn = T - d;
+      if (p.capped) Rn = Math.max(Rn, floor + (1 - p.dFrac) * Math.max(R - floor, 0));
       if (Rn < R) {
         fails.push({ t: t, from: R, to: Rn, d: d, lim: T, dmg: Dmg, cause: cause });
         R = Rn; path.push([t, R]);
