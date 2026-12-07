@@ -41,7 +41,10 @@
  *               cell (H = 0 at both ends); with "thick" ice is present the whole time
  *   failure     where R reaches T (erosion, or T falling as the ice thins) or a fracture steps
  *               T to or below R:  R ← max(T − d, floor + (1 − dFrac)·(R − floor)), then Dmg ← 0; d from a truncated
- *               power law on [dMin, dMax] (its own stream, as model.js)
+ *               power law on size·[dMin, dMax] (its own stream, as model.js); size is the
+ *               "Landslide size" slider (2026-12-06), 1 = the sizes until then. The cap
+ *               dFrac does not scale: a landslide still takes at most half the relief above
+ *               the floor, so large sizes are cut short on a low wall
  *
  * H and b are linear on each grid cell, so T and R are linear between events and every event time
  * is exact. Mirrored in py/glacier_buttress.py; validated in py/test_glacier_buttress.py
@@ -96,6 +99,7 @@
     floor: 0.7,    // frictional floor: broken rock still stands at its friction angle, so no landslide
                    // leaves less relief than this (py/xsection_experiment.py); was 0.165 until 2026-11-27
     dMin: 0.05, dMax: 0.5, dAlpha: 1,
+    size: 1,       // landslide size: multiplies dMin and dMax (a slider since 2026-12-06); kept above 0.01
     seed: 7
   };
 
@@ -143,7 +147,7 @@
   }
 
   function makeSizes(p) {
-    var lo = Math.min(p.dMin, p.dMax), hi = Math.max(p.dMin, p.dMax), a = p.dAlpha;
+    var sz = Math.max(p.size, 0.01), lo = sz * Math.min(p.dMin, p.dMax), hi = sz * Math.max(p.dMin, p.dMax), a = p.dAlpha;
     if (hi <= lo * (1 + 1e-9) || a <= 0) return function () { return lo; };
     var rnd = GS.noise.mulberry32((p.seed | 0) + 1000003), span = 1 - Math.pow(lo / hi, a);
     return function () { return lo * Math.pow(1 - rnd() * span, -1 / a); };

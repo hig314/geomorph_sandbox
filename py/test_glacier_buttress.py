@@ -48,6 +48,8 @@ SETS = [{}, {"W": 0}, {"W": 1}, {"E": 0}, {"E": 3}, {"E": 3, "W": 1}, {"seed": 3
         {"ice": "retreat", "igr": 0}, {"ice": "retreat", "igr": 0.9, "seed": 3}, {"igr": 0.3},
         # loading counts for less than unloading (default 0.2): the old rule, none, and the user's screenshot of 2026-12-06
         {"load": 1}, {"load": 1, "ice": "retreat"}, {"load": 0, "ice": "retreat"}, {"load": 0.5, "seed": 12},
+        # landslide size (slider of 2026-12-06): the ends of the slider, and large slides with strong weakening
+        {"size": 0.2}, {"size": 3, "ice": "retreat"}, {"size": 2, "W": 2, "seed": 9}, {"size": 0.5, "ice": "retreat", "E": 2},
         {"ice": "retreat", "W": 2.4, "E": 0.1, "B": 0.4}]
 
 worst = dict(budget=0, thr=0, quota=0, slope=0)
@@ -110,7 +112,7 @@ for c in SETS:
     # failures: at the threshold, to max(T − d, floor), d within the cut-offs, damage cleared
     okf = all(abs(f["frm"] - f["lim"]) < 1e-9 or f["frm"] >= f["lim"] - 1e-9 for f in s["fails"])
     okf = okf and all(abs(f["to"] - max(f["lim"] - f["d"], p["floor"] + (1 - p["dFrac"]) * max(f["frm"] - p["floor"], 0))) < 1e-12 for f in s["fails"])
-    okf = okf and all(p["dMin"] - 1e-12 <= f["d"] <= p["dMax"] + 1e-12 for f in s["fails"])
+    okf = okf and all(p["size"] * p["dMin"] - 1e-12 <= f["d"] <= p["size"] * p["dMax"] + 1e-12 for f in s["fails"])
     check(tag + " failures at the threshold, to max(T − d, floor)", okf, "%d failures, %d fractures" % (len(s["fails"]), len(s["fracs"])))
     check(tag + " relief never below the floor", min(v[1] for v in path) >= min(p["floor"], p["R0"]) - 1e-12)
     check(tag + " ice ≥ Hmin", min(v[1] for v in ice) >= gb.ICE[p["ice"]]["Hmin"] - 1e-15)
@@ -184,6 +186,18 @@ check("ice independent of B", gb.simulate({"B": 0.3})["ice"] == gb.simulate({})[
 check("load = 1 reproduces the model before loading was discounted (thick and retreating fingerprints)",
       gb.fingerprint({"load": 1}) == "981 1144 142 21 1582.973815698 2035.905567635 546.738034185"
       and gb.fingerprint({"load": 1, "ice": "retreat"}) == "1150 1482 309 23 1528.863128015 2265.358640284 502.180123418")
+# landslide size: a multiple of the size range, nothing else; the ice and the fracture quotas do not depend on it
+check("size = s is the size range [s*dMin, s*dMax] (fingerprints equal), and size = 1 the model as it was",
+      all(gb.fingerprint({"size": z, "ice": i}) == gb.fingerprint({"dMin": z * 0.05, "dMax": z * 0.5, "ice": i}) for z in (0.2, 0.5, 2, 3) for i in ("thick", "retreat"))
+      and gb.fingerprint({"size": 1}) == gb.fingerprint() and gb.simulate({"size": 3})["ice"] == gb.simulate({})["ice"])
+szr = []
+for z in (0.2, 0.5, 1, 2, 3):
+    for i in ("thick", "retreat"):
+        fl = gb.simulate({"size": z, "ice": i})["fails"]
+        szr.append((z, i, len(fl), sum(f["frm"] - f["to"] for f in fl) / len(fl), max(f["frm"] - f["to"] for f in fl), sum(1 for f in fl if f["frm"] - f["to"] < f["lim"] - f["to"] - 1e-12 or f["to"] > f["lim"] - f["d"] + 1e-12)))
+check("larger size: fewer landslides, larger mean drop (both histories)",
+      all(szr[k][2] > szr[k + 2][2] and szr[k][3] < szr[k + 2][3] for k in range(len(szr) - 2)),
+      "; ".join("x%g %s: %d slides, mean %.3f, max %.3f, %d capped" % r_ for r_ in szr))
 def rising(s, t):
     bp = butt_poly(s); return ice_at(bp, min(t + 1e-6, 200)) > ice_at(bp, max(t - 1e-6, 0)) + 1e-15
 sl0 = gb.simulate({"load": 0, "ice": "retreat"})
@@ -317,7 +331,7 @@ for c in [{}, {"ice": "retreat"}, {"ice": "retreat", "W": 0, "E": 0.25}, {"B": 1
 
 print("fingerprint (GS.glacier.fingerprint() in the browser):")
 for c in [{}, {"W": 0}, {"E": 2, "W": 0.6}, {"ice": "retreat"}, {"ice": "retreat", "W": 0, "E": 0.25},
-          {"ice": "retreat", "igr": 0}, {"ice": "retreat", "igr": 0.6}, {"B": 0.4}, {"B": 1.6, "ice": "retreat", "igr": 0.6}]:
+          {"ice": "retreat", "igr": 0}, {"ice": "retreat", "igr": 0.6}, {"B": 0.4}, {"B": 1.6, "ice": "retreat", "igr": 0.6}, {"size": 0.2}, {"size": 3, "ice": "retreat"}, {"size": 2, "W": 2, "seed": 9}]:
     print("  ", c, gb.fingerprint(c))
 print("\n%d failed" % len(fails) if fails else "\nall passed")
 sys.exit(1 if fails else 0)

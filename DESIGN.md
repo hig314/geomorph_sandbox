@@ -312,7 +312,7 @@ ice than in the Little Ice Age). Rules, checks (164, all pass) and open choices 
 Later the same day (deployed to `gc_outline_43` with an in-frame Replay button and a "Copy for a deck" button under the frame): a rise in buttressing (loading) counts 0.2 of a fall
 towards fracturing (it was 1; "Weakening while loading" below the frame), and the section
 draws the wall on a base of 1 T0 so the valley stays mountainous. The retreat slider is now "Typical interglacial retreat" (`igr`): all three natural retreats,
-not today's. **Flagged for later by the
+not today's. A fifth slider, "Landslide size" (`size`, × 0.2–3), multiplies the range the landslide sizes are drawn from (deployed to `gc_outline_43`). **Flagged for later by the
 user: healing** (damage decaying with time rather than standing until a landslide); reasons
 and numbers in `docs/relief_limit.md`.
 

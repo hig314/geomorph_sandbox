@@ -39,7 +39,8 @@ thickness (0..1).
               cell (both ends H = 0); with "thick" ice is present the whole time
   failure     where R reaches T (erosion, or T falling as the ice thins) or a fracture
               steps T to or below R:  R <- max(T - d, floor + (1 - dFrac)*(R - floor)), then Dmg <- 0;
-              d from a truncated power law on [dMin, dMax] (its own stream)
+              d from a truncated power law on size*[dMin, dMax] (its own stream); size is the
+              "Landslide size" slider (2026-12-06), 1 = the sizes until then; dFrac does not scale
 
 H and b are linear on each grid cell, so T and R are linear between events and every event time
 is found exactly (no time step beyond the ice polyline itself).
@@ -92,6 +93,7 @@ DEFAULTS = dict(
     floor=0.7,    # frictional floor: broken rock still stands at its friction angle, so no landslide
                   # leaves less relief than this (py/xsection_experiment.py); was 0.165 until 2026-11-27
     dMin=0.05, dMax=0.5, dAlpha=1.0,
+    size=1.0,     # landslide size: multiplies dMin and dMax (a slider since 2026-12-06); kept above 0.01
     seed=7,
 )
 
@@ -139,7 +141,8 @@ def make_ice(p):
 
 
 def make_sizes(p):
-    lo, hi, a = min(p["dMin"], p["dMax"]), max(p["dMin"], p["dMax"]), p["dAlpha"]
+    sz = max(p["size"], 0.01)
+    lo, hi, a = sz * min(p["dMin"], p["dMax"]), sz * max(p["dMin"], p["dMax"]), p["dAlpha"]
     if hi <= lo * (1 + 1e-9) or a <= 0:
         return lambda: lo
     rnd = mulberry32(int(p["seed"]) + 1000003); span = 1.0 - math.pow(lo / hi, a)
