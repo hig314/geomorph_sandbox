@@ -481,7 +481,40 @@ cohesion lost to W·q more damage, and the loss between landslides never exceeds
 settings (2026-11-27). `GS.glacier.fingerprint()` equals the Python line for
 three settings (2026-11-27).
 
-Asserted, open to change: the ice envelope and fluctuation amplitude; B = 1 and the
+**Two more sliders (2026-12-06, roughed out at the user's request).** In the frame beside
+weakening and erosion rate, and in the controls below:
+
+    glacier sensitivity   `sens`, × 0–2 (default 1): B = sens × 1.0 T0, the buttressing at the
+                          largest thickness. The whole response of the threshold to the ice
+                          scales with it, and so does the fracturing (the quota is in threshold
+                          units: 70 / 142 / 285 fractures at B = 0.5 / 1 / 2, thick glacier,
+                          seed 7). At 0 the glacier only erodes: T = T0, no fractures. Hs is
+                          not changed. The top of the relief axis is 1.1·(T0 + B) at any B: for
+                          B ≤ 1 the scale is fixed, so a lower B lifts the curves' lower side
+                          clear of the cross-section (user direction 2026-12-06); above, the
+                          foot stays at 0.55 T0 and the scale shrinks; the section is drawn in units
+                          of T0 + B, so its vertical scale moves with B.
+    mid-Holocene retreat  `holo`, r in 0–1 (default 1), retreating history only (shown in the
+                          frame only there): the envelope from 10 to 4.5 ka is (1 − r)·0.45,
+                          0.45 being the Little Ice Age maximum at 0.3 ka (`iceKeys`). r = 1 is
+                          RETREAT_KEYS as written (ice-free for 5.5 kyr); r = 0 holds the Little
+                          Ice Age thickness from 10 ka to the final retreat. The last
+                          interglacial is not changed. With r < 1 there is ice, so erosion and
+                          fracturing, through the whole Holocene.
+
+Checks added (`py/test_glacier_buttress.py`, now 164 checks over 21 settings, all pass): the
+seven new settings (B = 0, 0.25, 2; r = 0, 0.5, 0.9; r on the thick history) through every
+budget, threshold, quota and failure check and the section checks; the mid-Holocene envelope
+equals (1 − r)·0.45 and nothing else moves; r = 1 reproduces the retreating history and the
+thick history ignores r; r < 1 leaves no ice-free Holocene; B = 0 gives T = T0 and no fractures;
+fractures scale with B; the ice does not depend on B. The earlier fingerprints are unchanged,
+and `GS.glacier.fingerprint()` / `sectionFingerprint()` equal the Python lines for the nine /
+four settings the test prints (browser, 2026-12-06). One test tolerance was loosened: at B = 0
+the trough meets the crest exactly and the section's last point is at x = 1 − 1e-16.
+Not yet decided: whether the slider should also act on the last interglacial, and the range of
+the sensitivity slider.
+
+Asserted, open to change: the ice envelope and fluctuation amplitude; B = 1 (now a slider) and the
 saturating form with Hs = 0.3; that the stress change is the change in buttressing alone (no
 lag); the near-fixed quota (0.025 ± 25 %) and W = 1; damage
 removed by any landslide; relief growth by erosion only (no uplift, no fluvial phase).

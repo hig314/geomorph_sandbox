@@ -15,6 +15,10 @@
  *               Holocene, gone at the end. fluctuation: internal dynamics, seeded, knots every
  *               1.5–4 kyr with Gaussian values σ·(0.4 + 0.6·envelope)·min(1, envelope/taper)
  *               (no taper for "thick"), cosine-interpolated
+ *               mid-Holocene retreat p.holo in [0, 1] ("retreat" only): the envelope from 10 to
+ *               4.5 ka is (1 − holo)·HOLO_LIA, HOLO_LIA = 0.45 the Little Ice Age maximum it
+ *               re-advances to: 1 ice-free for 5.5 kyr (RETREAT_KEYS as written), 0 no less ice
+ *               than in the Little Ice Age (iceKeys)
  *   threshold   T(t) = T0 − Dmg + B·b(t)
  *               buttressing  b = (1 − e^(−H/Hs)) / (1 − e^(−1/Hs)), Hs = 0.3, B fixed, at the
  *                            nodes of the ice polyline, linear between them: saturating, so the
@@ -59,6 +63,7 @@
                       [135, 0.93], [128, 0], [125, 0], [123.5, 0.28], [122, 0], [118, 0], [110, 0.50], [103, 0.45], [92, 0.62],
                       [85, 0.55], [70, 0.73], [60, 0.79], [50, 0.71], [35, 0.76], [24, 1.00],
                       [19, 0.94], [10, 0], [4.5, 0], [0.3, 0.45], [0, 0]];
+  var HOLO_OLD = 10, HOLO_YOUNG = 4.5, HOLO_LIA = 0.45; // the mid-Holocene keys of RETREAT_KEYS and the maximum after them
   var ICE = { thick: { keys: ICE_KEYS, Hmin: 0.05, taper: 0 },
               retreat: { keys: RETREAT_KEYS, Hmin: 0, taper: 0.15 } };
 
@@ -66,9 +71,10 @@
     tmax: 200,     // kyr
     dtH: 0.25,     // kyr, the ice polyline's grid
     T0: 1,         // intact threshold with no ice
-    B: 1.0,        // buttressing at the largest thickness (fixed); 0.5 until 2026-12-02
+    B: 1.0,        // buttressing at the largest thickness ("glacier sensitivity", a slider since 2026-12-06); 0.5 until 2026-12-02
     Hs: 0.3,       // saturation thickness of buttressing: stretched for thin ice, compressed for thick
     ice: "thick",  // ice history: "thick" or "retreat" (ICE)
+    holo: 1,       // mid-Holocene retreat, "retreat" only: 1 ice-free 10–4.5 ka, 0 as much ice as in the Little Ice Age
     sigma: 0.09,   // amplitude of the internal fluctuations
     E: 1,          // erosion, as a multiple of Eref
     Eref: 0.012,   // relief per kyr at E = 1
@@ -99,8 +105,16 @@
     return a < keys[keys.length - 1][0] ? keys[keys.length - 1][1] : keys[0][1];
   }
 
+  // The envelope's keys for p: those of the ice history, with the mid-Holocene level of the
+  // retreating glacier raised from 0 to (1 − holo)·HOLO_LIA (holo = 1: the keys as written).
+  function iceKeys(p) {
+    var keys = ICE[p.ice].keys, h = Math.max(0, Math.min(1, p.holo));
+    if (p.ice !== "retreat" || h >= 1) return keys;
+    return keys.map(function (k) { return k[0] === HOLO_OLD || k[0] === HOLO_YOUNG ? [k[0], (1 - h) * HOLO_LIA] : k; });
+  }
+
   function makeIce(p) {
-    var rnd = GS.noise.mulberry32(p.seed | 0), sc = ICE[p.ice], tmax = p.tmax, kt = [-2 * rnd()], kv = [], i, j = 0, n, t, s, w, env, amp, out = [];
+    var rnd = GS.noise.mulberry32(p.seed | 0), sc = ICE[p.ice], keys = iceKeys(p), tmax = p.tmax, kt = [-2 * rnd()], kv = [], i, j = 0, n, t, s, w, env, amp, out = [];
     while (kt[kt.length - 1] <= tmax) kt.push(kt[kt.length - 1] + 1.5 + 2.5 * rnd());
     for (i = 0; i < kt.length; i++) kv.push(gauss(rnd));
     n = Math.round(tmax / p.dtH);
@@ -108,7 +122,7 @@
       t = tmax * i / n;
       while (j + 2 < kt.length && kt[j + 1] <= t) j++;
       s = (t - kt[j]) / (kt[j + 1] - kt[j]); w = 0.5 - 0.5 * Math.cos(Math.PI * s);
-      env = envelope(t, tmax, sc.keys);
+      env = envelope(t, tmax, keys);
       amp = p.sigma * (0.4 + 0.6 * env) * (sc.taper > 0 ? Math.min(1, env / sc.taper) : 1);
       out.push([t, Math.max(sc.Hmin, env + amp * (kv[j] + (kv[j + 1] - kv[j]) * w))]);
     }
@@ -351,6 +365,6 @@
       sp.toFixed(9) + " " + st.toFixed(9) + " " + si.toFixed(9);
   }
 
-  GS.glacier = { DEFAULTS: DEFAULTS, ICE_KEYS: ICE_KEYS, ICE: ICE, butt: butt, simulate: simulate, makeIce: makeIce, valueAt: valueAt, fingerprint: fingerprint,
+  GS.glacier = { DEFAULTS: DEFAULTS, ICE_KEYS: ICE_KEYS, ICE: ICE, iceKeys: iceKeys, HOLO_LIA: HOLO_LIA, butt: butt, simulate: simulate, makeIce: makeIce, valueAt: valueAt, fingerprint: fingerprint,
                  sectionStates: sectionStates, sectionAt: sectionAt, sectionFingerprint: sectionFingerprint, SEC_ICE: SEC_ICE, SEC_S: SEC_S };
 })(typeof window !== "undefined" ? window : this);

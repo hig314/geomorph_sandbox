@@ -6,7 +6,8 @@
  * Same conventions as app.js: one SVG with a fixed 1920 × 1080 viewBox styled by attributes
  * only (Save SVG is self-contained); the model is solved once per parameter change
  * (GS.glacier.simulate, exact) and the animation moves a time cursor tc across it, revealing
- * relief, threshold and ice together. Two sliders (weakening, erosion rate) sit in the frame.
+ * relief, threshold and ice together. Sliders in the frame: weakening, erosion rate, glacier
+ * sensitivity (B) and, for the retreating glacier, mid-Holocene retreat (2026-12-06).
  */
 (function () {
   "use strict";
@@ -32,6 +33,8 @@
   // (WS). Axes and circle outlines WT.
   var REL_SPAN = 1.65, WT = 4, WR = 1.3 * WT, WL = 2.5, WS = 2.5 * WL, FONT = "Helvetica Neue, Helvetica, Arial, sans-serif";
   var W_REF = GL.DEFAULTS.W; // weakening at "× 1"
+  var B_REF = GL.DEFAULTS.B; // glacier sensitivity at "× 1"
+  function holoFmt(v) { return v >= 1 ? "ice-free" : v <= 0 ? "none" : Math.round(100 * v) + " %"; }
   // glacial stages, labelled under the ice panel's time axis: [age at the label, text, anchor]
   var PHASES = [[155, "Glacial", "middle"], [123, "Interglacial", "middle"], [62, "Glacial", "middle"], [0, "Interglacial", "end"]];
 
@@ -49,10 +52,14 @@
       "How much the rock beside the glacier is weakened by changes in the support the ice gives it. Every change in buttressing, up or down, changes the stress in the rock; the change accumulates until the rock fractures, after a nearly fixed amount, and the threshold then steps down by W times that amount. So the steps are small and regular, and they follow the buttressing: frequent where the ice is thin and its support changes fast (the terminations, the interglacials, the final plunge), rare under thick ice, whose fluctuations hardly change the support. The damage stays until a landslide removes the damaged rock, after which the threshold is back to its buttressed value. At × 1 the threshold loses as much to damage as the buttressing has changed since the last landslide. At zero the threshold is set by buttressing alone and failures come only where erosion reaches it or the ice thins under the relief; raise it and failures come earlier, at lower relief, and more of them are set off by a fracture.", SRC, "asserted"),
     erosion: M("Erosion rate", ["dR/dt = E = (slider) × " + GL.DEFAULTS.Eref + " T<sub>0</sub> per kyr"],
       "Glacial erosion deepening the valley and so raising the relief of its walls, at a constant rate wherever there is ice: the whole record for the thick glacier, and not while the retreating glacier is gone (relief then stands still). At the default, relief would grow by 2.4 times the ice-free threshold over the 200 kyr if nothing failed. Faster erosion brings relief up to the threshold sooner after each landslide, so failures are more frequent and relief stays close to the threshold; at zero relief only falls, and only the thinning ice or fracturing can fail the slope.", SRC, "asserted"),
+    sens: M("Glacier sensitivity", ["T = T<sub>0</sub> + B·b(H) − damage,   B = (slider) × " + B_REF + " T<sub>0</sub>", "b = (1 − e<sup>−H/H<sub>s</sub></sup>) / (1 − e<sup>−1/H<sub>s</sub></sup>),   H<sub>s</sub> = 0.3"],
+      "How strongly the glacier acts on the slope: B, the buttressing at the largest ice thickness, as a share of the ice-free threshold. At × 1 the thickest ice doubles the relief the wall can hold (it was × 0.5 until 2026-12-02). Everything the glacier does to the threshold scales with it: the height the threshold gains under ice and loses in a termination, and with it the weakening, because the rock fractures after a fixed amount of change in buttressing (the quota is in threshold units), so twice the sensitivity gives twice the fractures over the same ice history. At zero the glacier only erodes: the threshold is the ice-free one throughout and nothing fractures. Raise it and relief climbs higher under the glacials and more of it is left unsupported when the ice thins. The highest threshold always sits just under the top of the relief axis: up to × 1 the axis keeps its scale, so with a lower sensitivity the curves close up towards the top (clear of the cross-section); above × 1 the scale shrinks to keep the frictional floor in view. The shape of the response (H<sub>s</sub>) is not changed. The cross-section is drawn in units of the highest threshold, T<sub>0</sub> + B, so its vertical scale changes with this slider.", SRC, "asserted"),
+    holo: M("Mid-Holocene retreat", ["envelope(10 … 4.5 ka) = (1 − r) × 0.45,   r = slider;   0.45 = the Little Ice Age maximum (0.3 ka)", "r = 1:  H = 0 from 10 to 4.5 ka;   r = 0:  as much ice as in the Little Ice Age"],
+      "How far the retreating glacier went back in the middle of the Holocene, between the end of the last termination (10 ka) and the start of its late-Holocene re-advance (4.5 ka), as the share of its Little Ice Age thickness that was lost. At <b>ice-free</b> (the default) the glacier is gone for 5.5 kyr: no buttressing, no erosion, nothing to fracture the rock, and then the whole re-advance and final retreat load and unload a slope that has stood without ice. Lower values leave a thinner glacier in the valley through the mid-Holocene: erosion carries on, the threshold stays partly buttressed, and the Little Ice Age is a smaller change. At <b>none</b> the glacier holds its Little Ice Age thickness from 10 ka until the final retreat. Thin ice is where buttressing is most sensitive, so a small remnant already holds much of the support. It acts on the retreating history only (the thick glacier has no mid-Holocene retreat), and only there is it shown in the frame; the last interglacial is not changed.", SRC, "asserted"),
     drawTime: M("Drawing time", ["t<sub>cursor</sub> advances 200 kyr / (drawing time) per second"],
       "How many seconds the record takes to draw across the slide. It changes nothing in the model, only the pace of the animation.", null),
     theme: M("Slide background", [], "Light or dark, to match the deck. Colours only; the saved SVG uses the theme shown.", null),
-    frame: M("Sliders in the frame", [], "The two sliders, weakening and erosion rate, sit inside the 16:9 frame under the ice panel, where they stay visible in full screen. They are the same quantities as the controls of the same name below and move together with them. The saved SVG does not include them.", null),
+    frame: M("Sliders in the frame", [], "The sliders (weakening, erosion rate, glacier sensitivity and, for the retreating glacier, mid-Holocene retreat) sit inside the 16:9 frame under the ice panel, where they stay visible in full screen. They are the same quantities as the controls of the same name below and move together with them. The saved SVG does not include them.", null),
     section: M("Cross-section", ["z(x) = min( z<sub>relict</sub>(x),  z<sub>floor</sub> + C·x² ),   C = T<sub>0</sub> + B,   z<sub>crest</sub> − z<sub>floor</sub> = R(t)", "landslide R → R′:  z ← min( z,  z<sub>crest</sub>′ − s·(1 − x) )  above where they meet,   z<sub>crest</sub>′ = z<sub>floor</sub> + R′,   s = min( 1.5,  s<sub>tangent</sub> )", "ice level:  z<sub>floor</sub> + C·H(t);   damaged depth:  R · D / T<sub>intact</sub> · 6.75·s²(1 − s)"],
       "The same history drawn as a valley, in the circle at the lower left: a little more than half of a glacial trough, the crest on the left and the valley axis with its glacier on the right, rock brown (the colour of the relief line) and the glacier blue. The height from the valley floor to the crest is the relief on the graph at the time cursor, at every instant. The surface is the lower of two shapes. <b>Glacial erosion:</b> the glacier cuts the floor down and a U, a parabola z ∝ x² (the usual shape of a glacial trough), climbs from it; above where it meets the older surface, that surface is untouched. As the floor goes down the U climbs the wall and steepens it, to a full U, floor to crest, at the highest threshold. Erosion stops while the glacier is gone. <b>Landslide:</b> a wedge off the upper wall. The crest comes down by the drop in relief, the failure surface is a plane from the new crest down to the wall (42° as drawn; after a very large drop, the steepest plane that still meets the trough, down to about 26°), and the trough below it is never touched, so the floor stays a U. The debris is not kept in the section: it lands on the glacier and is carried away. This is what a stability analysis of such a section gives (py/xsection_experiment.py: wedges above the ice surface on planes of 40–47°, the trough below surviving). <b>Glacier:</b> fills the trough to a depth set by the ice thickness on the graph; the thickest ice stands as high as the highest crest, so where it is thicker than the relief it covers the crests. <b>Weakening:</b> damaged rock is a pale lens under the upper wall, thinning out downwards and thickest two thirds of the way up; its depth there is the same fraction of the wall's height as the threshold has lost to damage (and at most half the height above the floor), and the landslide that removes the damage removes it. The floor is held at a fixed level in the circle, so erosion shows as the walls growing taller above the glacier and the bedding rising through them (Rock texture). It is a reading of R(t), with no effect on it.", SRC, "asserted"),
     texture: M("Rock texture", ["offset(t) = ∫ E dt  (glacial erosion so far), upwards;   period 1.2 × the circle's diameter"],
@@ -61,8 +68,8 @@
       "A line in the blue of the ice-thickness curve in the lower graph, which it follows: what the threshold would be with buttressing alone and no fracturing. The gap between it and the black threshold is the damage standing in the rock at that moment; it closes at every landslide.", SRC, null),
     R0: M("Initial relief R<sub>0</sub>", ["R(200 ka) = R<sub>0</sub>"],
       "Relief at the start of the record, 200 kyr ago, as a multiple of the ice-free threshold T<sub>0</sub>. The default, 1.3, is above what the rock could hold without ice, so the slope starts out held up by the glacier, and below the threshold under thick ice, so relief first grows for some 30 kyr before the first landslide. With weakening at zero and a slow erosion rate (about 0.25) relief then builds slowly under the buttressed threshold through the long glacials and fails when the ice thins. A low value gives a long ramp of growing relief before the first failure.", SRC, "asserted"),
-    ice: M("Glacier history", ["thick:  H ≥ 0.05 throughout;  interglacials keep ~40 % of the glacial maximum; plunge in the last 600 years", "retreating:  H = 0 from 128 to 118 ka and from 10 to 4.5 ka;  re-advance to a maximum at 0.3 ka;  H = 0 today"],
-      "Which ice history the slope lives through. Both share the two glacials and the glacier's own few-thousand-year fluctuations. <b>Thick</b>: the glacier never leaves; it thins in the interglacials and plunges with climate change at the end. <b>Retreating</b>: the glacier retreats completely early in the last interglacial and early in the Holocene, re-advances in the late Holocene (a Little Ice Age maximum about 300 years ago) and then retreats completely. With no ice there is no buttressing (the threshold is the ice-free one, less any damage), no glacial erosion (relief stands still) and no change in buttressing to fracture the rock.", SRC, "asserted"),
+    ice: M("Glacier history", ["thick:  H ≥ 0.05 throughout;  interglacials keep ~40 % of the glacial maximum; plunge in the last 600 years", "retreating:  H = 0 from 128 to 118 ka and (Mid-Holocene retreat at ice-free) from 10 to 4.5 ka;  re-advance to a maximum at 0.3 ka;  H = 0 today"],
+      "Which ice history the slope lives through. Both share the two glacials and the glacier's own few-thousand-year fluctuations. <b>Thick</b>: the glacier never leaves; it thins in the interglacials and plunges with climate change at the end. <b>Retreating</b>: the glacier retreats completely early in the last interglacial and early in the Holocene (how far it goes back there is the Mid-Holocene retreat slider), re-advances in the late Holocene (a Little Ice Age maximum about 300 years ago) and then retreats completely. With no ice there is no buttressing (the threshold is the ice-free one, less any damage), no glacial erosion (relief stands still) and no change in buttressing to fracture the rock.", SRC, "asserted"),
     seed: M("Random sequence", ["mulberry32(seed): ice fluctuations; seed + 2000003: fracture quotas (± 25 %); seed + 1000003: landslide sizes"],
       "Which realisation is drawn: the glacier's internal fluctuations, the small spread in the buttressing change each fracture takes, and the landslide sizes, each from its own stream. The same seed always gives the same figure. The glacial–interglacial envelope is fixed.", "core/noise.js", null)
   };
@@ -70,6 +77,8 @@
   var specs = [
     { id: "weak", label: "Weakening", type: "range", val: 1, min: 0, max: 3, step: 0.05, fmt: function (v) { return "× " + v.toFixed(2); }, group: "Glacier", method: m.weak },
     { id: "erosion", label: "Erosion rate", type: "range", val: 1, min: 0, max: 3, step: 0.05, fmt: function (v) { return "× " + v.toFixed(2); }, group: "Glacier", method: m.erosion },
+    { id: "sens", label: "Glacier sensitivity", type: "range", val: 1, min: 0, max: 2, step: 0.05, fmt: function (v) { return "× " + v.toFixed(2); }, group: "Glacier", method: m.sens },
+    { id: "holo", label: "Mid-Holocene retreat", type: "range", val: 1, min: 0, max: 1, step: 0.05, fmt: holoFmt, group: "Glacier", method: m.holo },
     { id: "R0", label: "Initial relief", type: "range", val: 1.3, min: 0.2, max: 2, step: 0.05, fmt: function (v) { return v.toFixed(2) + " T₀"; }, group: "Glacier", method: m.R0 },
     { id: "ice", label: "Glacier history", type: "select", val: "thick", group: "Glacier", method: m.ice,
       options: [{ v: "thick", t: "thick" }, { v: "retreat", t: "retreating" }] },
@@ -168,16 +177,20 @@
     return ba + (bb - ba) * (t - a[0]) / (b[0] - a[0]);
   }
   function modelParams() {
-    return { W: state.weak * W_REF, E: state.erosion, R0: state.R0, seed: state.seed, ice: state.ice };
+    return { W: state.weak * W_REF, E: state.erosion, B: state.sens * B_REF, holo: state.holo, R0: state.R0, seed: state.seed, ice: state.ice };
   }
 
   function rebuild() {
     sim = GL.simulate(modelParams());
     var p = sim.p, ice = sim.ice;
     pal = THEMES[state.theme] || THEMES.light;
-    // The relief axis is REL_SPAN·T0 tall whatever B is (the scale it had at B = 0.5), with its
-    // top at 1.1·(T0 + B); since B became 1 (2026-12-02) it starts at 0.55 T0, below the floor.
-    yMax = 1.1 * (p.T0 + p.B); yMin = Math.max(0, yMax - REL_SPAN * p.T0);
+    // The top of the relief axis is always 1.1·(T0 + B), so the highest threshold stays just
+    // under it whatever the sensitivity slider makes B. Up to the default B = 1 the axis is
+    // REL_SPAN·T0 tall (one scale; 0.55 T0 at its foot at B = 1, below the floor), so a lower B
+    // lifts the curves' lower side towards the top, clear of the cross-section, rather than
+    // bringing the top down onto it (user direction 2026-12-06); the foot may be below zero, the
+    // axis carries no values. Above B = 1 the foot stays at 0.55 T0 and the scale shrinks.
+    yMax = 1.1 * (p.T0 + p.B); yMin = Math.min(yMax, 1.1 * (p.T0 + B_REF)) - REL_SPAN * p.T0;
     d3.select("#stage").style("background", pal.bg);
     bg.attr("fill", pal.bg);
     axis.attr("stroke", pal.axis);
@@ -354,11 +367,13 @@
   var frame = slide.append("div").attr("id", "frame-controls");
   var frameCtl = [
     { id: "weak", label: "Weakening", fmt: function (v) { return "× " + v.toFixed(2); } },
-    { id: "erosion", label: "Erosion rate", fmt: function (v) { return "× " + v.toFixed(2); } }
+    { id: "erosion", label: "Erosion rate", fmt: function (v) { return "× " + v.toFixed(2); } },
+    { id: "sens", label: "Glacier sensitivity", fmt: function (v) { return "× " + v.toFixed(2); } },
+    { id: "holo", label: "Mid-Holocene retreat", fmt: holoFmt, only: "retreat" } // the retreating history only
   ];
   frameCtl.forEach(function (fc) {
     var c = specs.filter(function (s) { return s.id === fc.id; })[0];
-    var box = frame.append("label").attr("class", "fc");
+    var box = fc.box = frame.append("label").attr("class", "fc");
     var head = box.append("span").attr("class", "fc-head");
     head.append("span").text(fc.label);
     fc.val = head.append("span").attr("class", "fc-val");
@@ -369,7 +384,10 @@
   function syncFrame() {
     frame.style("display", state.frame === "off" ? "none" : null)
       .style("--fc-text", pal.text).style("--fc-line", pal.axis).style("--fc-ink", pal.ink);
-    frameCtl.forEach(function (fc) { fc.inp.property("value", state[fc.id]); fc.val.text(fc.fmt(state[fc.id])); });
+    frameCtl.forEach(function (fc) {
+      fc.box.style("display", fc.only && fc.only !== state.ice ? "none" : null);
+      fc.inp.property("value", state[fc.id]); fc.val.text(fc.fmt(state[fc.id]));
+    });
   }
 
   // ---- Curve tooltips, readout ---------------------------------------------
@@ -399,7 +417,7 @@
   GS.ui.tip.attach(hitIce, function () {
     return GS.ui.curveTip("Ice thickness", pal.ice, "solid",
       "Two glacial cycles: the penultimate glacial, the last interglacial, the last glacial to its maximum about 24 ka, and the Holocene, on a fixed schematic envelope; on top of it, the glacier thickens and thins over a few thousand years by its own dynamics (random, seeded). " +
-      (sim.p.ice === "retreat" ? "A retreating glacier: it is gone early in the last interglacial (128–118 ka) and early in the Holocene (10–4.5 ka), re-advances to a Little Ice Age maximum about 300 years ago, and then retreats completely." :
+      (sim.p.ice === "retreat" ? "A retreating glacier: it is gone early in the last interglacial (128–118 ka) and " + (sim.p.holo >= 1 ? "early in the Holocene (10–4.5 ka)" : sim.p.holo <= 0 ? "holds its Little Ice Age thickness through the Holocene (Mid-Holocene retreat: none)" : "thins through the mid-Holocene (10–4.5 ka) to " + Math.round(100 * (1 - sim.p.holo)) + " % of its Little Ice Age thickness") + ", re-advances to a Little Ice Age maximum about 300 years ago, and then retreats completely." :
         "A thick glacier: it keeps about 40 % of its glacial maximum through the interglacials, until climate change takes it, in the last 600 years, lower than in any interglacial.") + " In units of the largest glacial thickness.",
       sim.p.ice === "retreat" ? "H = max(0, envelope + σ·(0.4 + 0.6·envelope)·min(1, envelope/0.15)·ξ(t))" : "H = max(H<sub>min</sub>, envelope + σ·(0.4 + 0.6·envelope)·ξ(t))");
   });

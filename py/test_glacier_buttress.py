@@ -42,7 +42,10 @@ def ice_time(ice):
 
 SETS = [{}, {"W": 0}, {"W": 1}, {"E": 0}, {"E": 3}, {"E": 3, "W": 1}, {"seed": 3}, {"seed": 41, "W": 0.6},
         {"dMax": 1.2, "W": 0.8}, {"floor": 0.5, "E": 2}, {"sigma": 0.25, "seed": 11},
-        {"ice": "retreat"}, {"ice": "retreat", "W": 0, "E": 0.25}, {"ice": "retreat", "E": 3, "W": 1.5, "seed": 5}]
+        {"ice": "retreat"}, {"ice": "retreat", "W": 0, "E": 0.25}, {"ice": "retreat", "E": 3, "W": 1.5, "seed": 5},
+        # the two sliders of 2026-12-06: glacier sensitivity B and mid-Holocene retreat holo
+        {"B": 0}, {"B": 0.25, "ice": "retreat"}, {"B": 2}, {"B": 2, "ice": "retreat", "holo": 0.5, "W": 2},
+        {"ice": "retreat", "holo": 0}, {"ice": "retreat", "holo": 0.9, "seed": 3}, {"holo": 0.3}]
 
 worst = dict(budget=0, thr=0, quota=0, slope=0)
 for c in SETS:
@@ -151,6 +154,23 @@ check("retreat: no fracture where the ice is gone (buttressing unchanged)",
       all(erosion_on(ir, f["t"] - 1e-9) or erosion_on(ir, f["t"] + 1e-9) for f in sr["fracs"]))
 check("retreat: without ice the threshold is at most T0 (no buttressing)",
       all(T <= 1 + 1e-12 for t, T in sr["thr"] if not erosion_on(ir, t) and not erosion_on(ir, t - 0.25)))
+# mid-Holocene retreat: the 10-4.5 ka envelope is (1 - holo)·LIA; nothing else moves
+def holo_env(h, a): return gb.envelope(200 - a, 200, gb.ice_keys(dict(gb.DEFAULTS, ice="retreat", holo=h)))
+check("holo: mid-Holocene envelope (10-4.5 ka) = (1 − holo)·0.45, the LIA maximum and the rest of the envelope unchanged",
+      all(abs(holo_env(h, a) - (1 - h) * gb.HOLO_LIA) < 1e-12 for h in (0, 0.25, 0.5, 0.9, 1) for a in (10, 8, 6, 4.5))
+      and all(abs(holo_env(h, a) - holo_env(1, a)) < 1e-12 for h in (0, 0.5) for a in [0, 0.3] + list(range(19, 201))))
+check("holo = 1 is the retreating history as it was; the thick history ignores holo",
+      gb.simulate({"ice": "retreat", "holo": 1})["ice"] == gb.simulate({"ice": "retreat"})["ice"] and gb.fingerprint({"holo": 0.3}) == gb.fingerprint())
+free = [200 - ice_time(gb.simulate({"ice": "retreat", "holo": h})["ice"]) for h in (0, 0.5, 0.9, 1)]
+mid = [min(v[1] for v in gb.simulate({"ice": "retreat", "holo": h})["ice"] if 191 <= v[0] <= 195) for h in (0, 0.5, 0.9)]
+check("holo < 1: ice all through the Holocene until the final retreat (5.5 kyr less ice-free time than holo = 1, less what its fluctuations bridge), thinner the larger holo",
+      free[0] == free[1] == free[2] and 4.5 <= free[3] - free[0] <= 5.5 and mid[0] > mid[1] > mid[2] > 0, "ice-free kyr %s, mid-Holocene minimum %s" % (free, ["%.3f" % v for v in mid]))
+# B: the threshold's whole response to the ice scales with it; at B = 0 the glacier does nothing to the threshold
+sB0 = gb.simulate({"B": 0, "ice": "retreat"})
+check("B = 0: threshold = T0 throughout, no fractures, relief starts at T0", all(abs(T - 1) < 1e-12 for t, T in sB0["thr"]) and not sB0["fracs"] and sB0["path"][0][1] == 1)
+nfr = [len(gb.simulate({"B": b})["fracs"]) for b in (0.5, 1, 2)]
+check("fractures in proportion to B (the quota is in threshold units)", abs(nfr[1] / nfr[0] - 2) < 0.1 and abs(nfr[2] / nfr[1] - 2) < 0.1, str(nfr))
+check("ice independent of B", gb.simulate({"B": 0.3})["ice"] == gb.simulate({})["ice"])
 check("thick history unchanged by the retreat option (fingerprint, at the B = 0.5 of when it was pinned)", gb.fingerprint({"B": 0.5}) == "909 1001 70 22 1180.597727950 1407.095841027 546.738034185")
 
 # independent time-stepped integration of the same rules (same random streams, same order)
@@ -221,7 +241,7 @@ for c in SETS + [{"ice": "retreat", "W": 3}, {"W": 3, "E": 3}, {"R0": 0.2}]:
     for t in [0.0, 3.7, 29.9, 64.2, 78.0, 90.0, 101.9, 123.4, 150.05, 171.3, 188.8, 199.9, 200.0]:
         sec = gb.section_at(s, states, t); p = sec["pts"]; zf, zc = p[0][1], p[-1][1]
         wr = max(wr, abs(zc - zf - sec["R"])); wd = max(wd, abs(zf + gb.SEC_DATUM * C))                            # relief = R(t); datum = floor
-        ok_mono = ok_mono and all(b[0] > a[0] and b[1] >= a[1] - 1e-12 for a, b in zip(p, p[1:])) and p[0][0] == 0 and p[-1][0] == 1
+        ok_mono = ok_mono and all(b[0] > a[0] and b[1] >= a[1] - 1e-12 for a, b in zip(p, p[1:])) and p[0][0] == 0 and abs(p[-1][0] - 1) < 1e-12   # at B = 0 the trough meets the crest exactly and sec_min keeps the crossing's x, 1 - 1e-16
         # no benches (every slope > 0), and the slope into the crest is at least the one the last landslide left
         kk = max(j for j in range(len(states)) if states[j]["t"] <= t); Rk = states[kk]["rel"][-1][1] - states[kk]["rel"][0][1]
         ok_steep = ok_steep and all(b[1] > a[1] for a, b in zip(p, p[1:])) \
@@ -257,11 +277,12 @@ for c in SETS:
     wu = max(wu, abs(prev - E * ice_time(s["ice"])))
 check("section: the rock rises past the floor at E with ice, not at all without, and never falls (texture offset = erosion so far)", ok_up and wu < 1e-9, "worst %.1e" % wu)
 print("section fingerprint (GS.glacier.sectionFingerprint() in the browser):")
-for c in [{}, {"ice": "retreat"}, {"ice": "retreat", "W": 0, "E": 0.25}]:
+for c in [{}, {"ice": "retreat"}, {"ice": "retreat", "W": 0, "E": 0.25}, {"B": 1.6, "ice": "retreat", "holo": 0.6}]:
     print("  ", c, gb.section_fingerprint(c))
 
 print("fingerprint (GS.glacier.fingerprint() in the browser):")
-for c in [{}, {"W": 0}, {"E": 2, "W": 0.6}, {"ice": "retreat"}, {"ice": "retreat", "W": 0, "E": 0.25}]:
+for c in [{}, {"W": 0}, {"E": 2, "W": 0.6}, {"ice": "retreat"}, {"ice": "retreat", "W": 0, "E": 0.25},
+          {"ice": "retreat", "holo": 0}, {"ice": "retreat", "holo": 0.6}, {"B": 0.4}, {"B": 1.6, "ice": "retreat", "holo": 0.6}]:
     print("  ", c, gb.fingerprint(c))
 print("\n%d failed" % len(fails) if fails else "\nall passed")
 sys.exit(1 if fails else 0)

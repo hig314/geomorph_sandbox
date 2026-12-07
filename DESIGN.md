@@ -305,6 +305,11 @@ The concept is where the user wants it. What the figure has:
 
 ### Glacier buttressing (`relief_limit/glacier.html`, 2026-11-26)
 
+*2026-12-06, roughed out, not committed to the deck:* two more sliders, glacier sensitivity
+(B, × 0–2) and mid-Holocene retreat (retreating history: ice-free 10–4.5 ka down to no less
+ice than in the Little Ice Age). Rules, checks (164, all pass) and open choices in
+`docs/relief_limit.md`. The in-frame slider row is narrower and its type smaller to fit four.
+
 A stand-alone slide beside the seven steps: relief against a threshold over the last 200 kyr
 under a dynamic glacier through two glacial cycles, ice thickness in a thin panel below.
 Buttressing raises the threshold on a saturating curve of ice thickness, fixed (stretched for
