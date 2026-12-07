@@ -15,10 +15,12 @@ thickness (0..1).
               seeded, knots every 1.5-4 kyr with Gaussian values
               sigma*(0.4 + 0.6*envelope)*min(1, envelope/taper) (no taper for "thick"),
               cosine-interpolated between knots.
-              mid-Holocene retreat p["holo"] in [0, 1] ("retreat" only): the envelope from 10
-              to 4.5 ka is (1 - holo)*HOLO_LIA, HOLO_LIA = 0.45 the Little Ice Age maximum it
-              re-advances to: 1 ice-free for 5.5 kyr (RETREAT_KEYS as written), 0 no less ice
-              than in the Little Ice Age (ice_keys).
+              typical interglacial retreat p["igr"] in [0, 1] ("retreat" only): how far the
+              glacier goes back in its three interglacial retreats, 128-125, 122-118 and
+              10-4.5 ka (not the last, anthropogenic one). The envelope there is
+              (1 - igr)*IG_LIA, IG_LIA = 0.45 the Little Ice Age maximum, and the stade between
+              the first two (123.5 ka) stands igr*0.28 above that: igr = 1 ice-free
+              (RETREAT_KEYS as written), 0 no less ice than in the Little Ice Age (ice_keys).
   threshold   T(t) = T0 - Dmg + B*b(t),  Dmg = Dc*(1 - exp(-D/Dc)),  Dc = T0 - floor:
               damage D takes the cohesion, a share of what is left at each fracture, never the
               friction (the floor); for small D, Dmg = D
@@ -63,7 +65,9 @@ RETREAT_KEYS = [(200, 0.65), (186, 0.73), (176, 0.69), (160, 0.80), (148, 0.86),
                 (135, 0.93), (128, 0.0), (125, 0.0), (123.5, 0.28), (122, 0.0), (118, 0.0), (110, 0.50), (103, 0.45), (92, 0.62),
                 (85, 0.55), (70, 0.73), (60, 0.79), (50, 0.71), (35, 0.76), (24, 1.00),
                 (19, 0.94), (10, 0.0), (4.5, 0.0), (0.3, 0.45), (0, 0.0)]
-HOLO_OLD, HOLO_YOUNG, HOLO_LIA = 10, 4.5, 0.45   # the mid-Holocene keys of RETREAT_KEYS and the maximum after them
+# the three interglacial retreats of RETREAT_KEYS (the ages of their zero keys), the stade
+# between the first two, and the Little Ice Age maximum
+IG_AGES, IG_STADE, IG_LIA = (128, 125, 122, 118, 10, 4.5), 123.5, 0.45
 ICE = {"thick": dict(keys=ICE_KEYS, Hmin=0.05, taper=0.0),
        "retreat": dict(keys=RETREAT_KEYS, Hmin=0.0, taper=0.15)}
 
@@ -74,7 +78,7 @@ DEFAULTS = dict(
     B=1.0,        # buttressing at the largest thickness ("glacier sensitivity", a slider since 2026-12-06); 0.5 until 2026-12-02
     Hs=0.3,       # saturation thickness of buttressing: stretched for thin ice, compressed for thick
     ice="thick",  # ice history: "thick" or "retreat" (ICE)
-    holo=1.0,     # mid-Holocene retreat, "retreat" only: 1 ice-free 10-4.5 ka, 0 as much ice as in the Little Ice Age
+    igr=1.0,      # typical interglacial retreat, "retreat" only: 1 ice-free in the three interglacial retreats, 0 as much ice as in the Little Ice Age
     sigma=0.09,   # amplitude of the internal fluctuations
     E=1.0,        # erosion, as a multiple of Eref
     Eref=0.012,   # relief per kyr at E = 1
@@ -106,12 +110,13 @@ def envelope(t, tmax, keys=ICE_KEYS):
 
 
 def ice_keys(p):
-    """the envelope's keys for p: the mid-Holocene level of the retreating glacier raised from 0
-    to (1 - holo)*HOLO_LIA (holo = 1: the keys as written)"""
-    keys = ICE[p["ice"]]["keys"]; h = max(0.0, min(1.0, p["holo"]))
+    """the envelope's keys for p: the level of the retreating glacier in its three interglacial
+    retreats raised from 0 to (1 - igr)*IG_LIA and the stade igr times its height above that
+    (igr = 1: the keys as written)"""
+    keys = ICE[p["ice"]]["keys"]; h = max(0.0, min(1.0, p["igr"])); lvl = (1 - h) * IG_LIA
     if p["ice"] != "retreat" or h >= 1:
         return keys
-    return [(a, (1 - h) * HOLO_LIA) if a in (HOLO_OLD, HOLO_YOUNG) else (a, v) for a, v in keys]
+    return [(a, lvl) if a in IG_AGES else (a, lvl + h * v) if a == IG_STADE else (a, v) for a, v in keys]
 
 
 def make_ice(p):

@@ -15,10 +15,13 @@
  *               Holocene, gone at the end. fluctuation: internal dynamics, seeded, knots every
  *               1.5–4 kyr with Gaussian values σ·(0.4 + 0.6·envelope)·min(1, envelope/taper)
  *               (no taper for "thick"), cosine-interpolated
- *               mid-Holocene retreat p.holo in [0, 1] ("retreat" only): the envelope from 10 to
- *               4.5 ka is (1 − holo)·HOLO_LIA, HOLO_LIA = 0.45 the Little Ice Age maximum it
- *               re-advances to: 1 ice-free for 5.5 kyr (RETREAT_KEYS as written), 0 no less ice
- *               than in the Little Ice Age (iceKeys)
+ *               typical interglacial retreat p.igr in [0, 1] ("retreat" only; "mid-Holocene
+ *               retreat" p.holo, the Holocene alone, until later on 2026-12-06): how far the
+ *               glacier goes back in its three interglacial retreats, 128–125, 122–118 and
+ *               10–4.5 ka (not the last, anthropogenic one). The envelope there is
+ *               (1 − igr)·IG_LIA, IG_LIA = 0.45 the Little Ice Age maximum, and the stade
+ *               between the first two (123.5 ka) stands igr·0.28 above that: igr = 1 ice-free
+ *               (RETREAT_KEYS as written), 0 no less ice than in the Little Ice Age (iceKeys)
  *   threshold   T(t) = T0 − Dmg + B·b(t)
  *               buttressing  b = (1 − e^(−H/Hs)) / (1 − e^(−1/Hs)), Hs = 0.3, B fixed, at the
  *                            nodes of the ice polyline, linear between them: saturating, so the
@@ -66,7 +69,9 @@
                       [135, 0.93], [128, 0], [125, 0], [123.5, 0.28], [122, 0], [118, 0], [110, 0.50], [103, 0.45], [92, 0.62],
                       [85, 0.55], [70, 0.73], [60, 0.79], [50, 0.71], [35, 0.76], [24, 1.00],
                       [19, 0.94], [10, 0], [4.5, 0], [0.3, 0.45], [0, 0]];
-  var HOLO_OLD = 10, HOLO_YOUNG = 4.5, HOLO_LIA = 0.45; // the mid-Holocene keys of RETREAT_KEYS and the maximum after them
+  // the three interglacial retreats of RETREAT_KEYS (the ages of their zero keys), the stade
+  // between the first two, and the Little Ice Age maximum
+  var IG_AGES = [128, 125, 122, 118, 10, 4.5], IG_STADE = 123.5, IG_LIA = 0.45;
   var ICE = { thick: { keys: ICE_KEYS, Hmin: 0.05, taper: 0 },
               retreat: { keys: RETREAT_KEYS, Hmin: 0, taper: 0.15 } };
 
@@ -77,7 +82,7 @@
     B: 1.0,        // buttressing at the largest thickness ("glacier sensitivity", a slider since 2026-12-06); 0.5 until 2026-12-02
     Hs: 0.3,       // saturation thickness of buttressing: stretched for thin ice, compressed for thick
     ice: "thick",  // ice history: "thick" or "retreat" (ICE)
-    holo: 1,       // mid-Holocene retreat, "retreat" only: 1 ice-free 10–4.5 ka, 0 as much ice as in the Little Ice Age
+    igr: 1,        // typical interglacial retreat, "retreat" only: 1 ice-free in the three interglacial retreats, 0 as much ice as in the Little Ice Age
     sigma: 0.09,   // amplitude of the internal fluctuations
     E: 1,          // erosion, as a multiple of Eref
     Eref: 0.012,   // relief per kyr at E = 1
@@ -109,12 +114,16 @@
     return a < keys[keys.length - 1][0] ? keys[keys.length - 1][1] : keys[0][1];
   }
 
-  // The envelope's keys for p: those of the ice history, with the mid-Holocene level of the
-  // retreating glacier raised from 0 to (1 − holo)·HOLO_LIA (holo = 1: the keys as written).
+  // The envelope's keys for p: those of the ice history, with the level of the retreating
+  // glacier in its three interglacial retreats raised from 0 to (1 − igr)·IG_LIA and the stade
+  // igr times its height above that (igr = 1: the keys as written).
   function iceKeys(p) {
-    var keys = ICE[p.ice].keys, h = Math.max(0, Math.min(1, p.holo));
+    var keys = ICE[p.ice].keys, h = Math.max(0, Math.min(1, p.igr)), lvl = (1 - h) * IG_LIA;
     if (p.ice !== "retreat" || h >= 1) return keys;
-    return keys.map(function (k) { return k[0] === HOLO_OLD || k[0] === HOLO_YOUNG ? [k[0], (1 - h) * HOLO_LIA] : k; });
+    return keys.map(function (k) {
+      if (IG_AGES.indexOf(k[0]) >= 0) return [k[0], lvl];
+      return k[0] === IG_STADE ? [k[0], lvl + h * k[1]] : k;
+    });
   }
 
   function makeIce(p) {
@@ -377,6 +386,6 @@
       sp.toFixed(9) + " " + st.toFixed(9) + " " + si.toFixed(9);
   }
 
-  GS.glacier = { DEFAULTS: DEFAULTS, ICE_KEYS: ICE_KEYS, ICE: ICE, iceKeys: iceKeys, HOLO_LIA: HOLO_LIA, butt: butt, simulate: simulate, makeIce: makeIce, valueAt: valueAt, fingerprint: fingerprint,
+  GS.glacier = { DEFAULTS: DEFAULTS, ICE_KEYS: ICE_KEYS, ICE: ICE, iceKeys: iceKeys, IG_LIA: IG_LIA, butt: butt, simulate: simulate, makeIce: makeIce, valueAt: valueAt, fingerprint: fingerprint,
                  sectionStates: sectionStates, sectionAt: sectionAt, sectionFingerprint: sectionFingerprint, SEC_ICE: SEC_ICE, SEC_S: SEC_S, SEC_BASE: SEC_BASE, secC: secC };
 })(typeof window !== "undefined" ? window : this);

@@ -563,6 +563,22 @@ on the clipboard with every setting that differs from the defaults, for pasting 
 the deck editor (decks that hold a copy of the page; no size, so the editor fills the slide).
 The paste itself has not been tried in the editor.
 
+**Typical interglacial retreat; "Time" centred (2026-12-06, user direction).** The mid-Holocene
+retreat slider (`holo`, above) became "Typical interglacial retreat" (`igr`, r in 0–1, default
+1) and sets all three natural retreats of the retreating history alike, not the last,
+anthropogenic one: the envelope from 128 to 125, 122 to 118 and 10 to 4.5 ka is (1 − r)·0.45
+(0.45 the Little Ice Age maximum), and the stade at 123.5 ka stands r·0.28 above that, so it
+keeps its 0.28 at r = 1 and fades into the level at r = 0 (my choice; the alternative was to
+leave it at 0.28, a dip below the level for r < 0.38). The final retreat ends at H = 0 for any
+r. A page opened with the old `?holo=` takes it as `igr`. Checks (202, all pass): the envelope
+in the three retreats and at the stade; the glacials, the Little Ice Age maximum and the final
+retreat unchanged; r = 1 reproduces the retreating history; for r < 1 there is no ice-free
+time at all (12.5 kyr at r = 1) and the ice in each retreat thins as r grows. Browser
+fingerprints equal Python's for the three `igr` settings printed and the defaults.
+The "Time" label moved from the right end of the slider row to the middle of the axis, between
+the stage labels and the sliders (34 px); the slider row moved down 17 px to make room, and the
+retreat slider is wider (22 cqw) for its longer name.
+
 Asserted, open to change: the ice envelope and fluctuation amplitude; B = 1 (now a slider) and the
 saturating form with Hs = 0.3; that the stress change is the change in buttressing alone (no
 lag); the near-fixed quota (0.025 ± 25 %) and W = 1; damage
