@@ -309,6 +309,11 @@ The concept is where the user wants it. What the figure has:
 (B, × 0–2) and mid-Holocene retreat (retreating history: ice-free 10–4.5 ka down to no less
 ice than in the Little Ice Age). Rules, checks (164, all pass) and open choices in
 `docs/relief_limit.md`. The in-frame slider row is narrower and its type smaller to fit four.
+Later the same day (deployed to `gc_outline_43` with an in-frame Replay button and a "Copy for a deck" button under the frame): a rise in buttressing (loading) counts 0.2 of a fall
+towards fracturing (it was 1; "Weakening while loading" below the frame), and the section
+draws the wall on a base of 1 T0 so the valley stays mountainous. **Flagged for later by the
+user: healing** (damage decaying with time rather than standing until a landslide); reasons
+and numbers in `docs/relief_limit.md`.
 
 A stand-alone slide beside the seven steps: relief against a threshold over the last 200 kyr
 under a dynamic glacier through two glacial cycles, ice thickness in a thin panel below.

@@ -24,8 +24,8 @@
   // line, showing the glacial trough whose relief the graph plots (GL.sectionAt): a bit over
   // half a cycle, as app.js has it, from a little left of the ridge (on the left) to a little
   // right of the valley axis and its glacier (on the right); the half-spacing is SEC_W radii,
-  // centred on the circle. The highest threshold, T0 + B (a full trough), spans SEC_FILL of the
-  // diameter. Rock and the damage lens in the relief figure's colours (the rock's brown is the
+  // centred on the circle. The highest threshold plus the base relief, T0 + B + SEC_BASE·T0 (a
+  // full trough; GL.secC), spans SEC_FILL of the diameter. Rock and the damage lens in the relief figure's colours (the rock's brown is the
   // relief line's), the glacier a mid blue so it reads on the rock.
   var SEC_R = 150, SEC_X = 130 + (1590 - 130) * 0.175, SEC_Y = 700 - 150 - 14, SEC_W = 1.36, SEC_FILL = 0.62;
   // Line weights and colours, shared with app.js: relief WR (1.3 × WT) in the rock's brown; the threshold
@@ -48,8 +48,10 @@
   }
   var SRC = "relief_limit/glacier_model.js · py/test_glacier_buttress.py";
   var m = {
-    weak: M("Weakening", ["stress change since the last fracture = change in buttressing:  S = ∫ |d(B·b)/dt| dt", "fracture when S reaches q,  q = 0.025 × (1 ± 0.25, uniform):  D ← D + W·q", "W = (slider) × " + W_REF + ",   T = T<sub>0</sub> − D<sub>c</sub>·(1 − e<sup>−D/D<sub>c</sub></sup>) + B·b(H),   D<sub>c</sub> = T<sub>0</sub> − floor"],
-      "How much the rock beside the glacier is weakened by changes in the support the ice gives it. Every change in buttressing, up or down, changes the stress in the rock; the change accumulates until the rock fractures, after a nearly fixed amount, and the threshold then steps down by W times that amount. So the steps are small and regular, and they follow the buttressing: frequent where the ice is thin and its support changes fast (the terminations, the interglacials, the final plunge), rare under thick ice, whose fluctuations hardly change the support. The damage stays until a landslide removes the damaged rock, after which the threshold is back to its buttressed value. At × 1 the threshold loses as much to damage as the buttressing has changed since the last landslide. At zero the threshold is set by buttressing alone and failures come only where erosion reaches it or the ice thins under the relief; raise it and failures come earlier, at lower relief, and more of them are set off by a fracture.", SRC, "asserted"),
+    weak: M("Weakening", ["stress change since the last fracture = change in buttressing:  S = ∫ w·|d(B·b)/dt| dt,   w = 1 while it falls (unloading),  w = " + GL.DEFAULTS.load + " while it rises (loading; the control below)", "fracture when S reaches q,  q = 0.025 × (1 ± 0.25, uniform):  D ← D + W·q", "W = (slider) × " + W_REF + ",   T = T<sub>0</sub> − D<sub>c</sub>·(1 − e<sup>−D/D<sub>c</sub></sup>) + B·b(H),   D<sub>c</sub> = T<sub>0</sub> − floor"],
+      "How much the rock beside the glacier is weakened by changes in the support the ice gives it. Every change in buttressing changes the stress in the rock: a fall (the ice thinning, the wall losing support) counts in full, a rise (the ice thickening against the wall) for a fifth as much, since loading presses the rock together and does far less damage than unloading (Weakening while loading, below). The change accumulates until the rock fractures, after a nearly fixed amount, and the threshold then steps down by W times that amount. So the steps are small and regular, and they follow the buttressing: frequent where the ice is thin and its support changes fast (the terminations, the interglacials, the final plunge), rare under thick ice, whose fluctuations hardly change the support. The damage stays until a landslide removes the damaged rock, after which the threshold is back to its buttressed value. At × 1 the threshold loses as much to damage as the buttressing has fallen (plus a fifth of what it has risen) since the last landslide, until most of the cohesion is gone: each fracture takes a share of the cohesion that is left, so the steps shrink as damage builds up and are large again after a landslide. At zero the threshold is set by buttressing alone and failures come only where erosion reaches it or the ice thins under the relief; raise it and failures come earlier, at lower relief, and more of them are set off by a fracture.", SRC, "asserted"),
+    load: M("Weakening while loading", ["S = ∫ w·|d(B·b)/dt| dt,   w = 1 where d(B·b)/dt < 0,   w = (slider) where d(B·b)/dt > 0"],
+      "How much a rise in buttressing (the glacier thickening against the wall) counts towards fracturing, as a share of what an equal fall counts. At 1 loading and unloading damage the rock alike, the rule until 2026-12-06: the rock then arrives at each glacial maximum with most of its cohesion already gone, from the advance alone, at a time when the slope is growing more stable and cannot shed the damage by failing. At the default, 0.2, an advance does a fifth of the damage of a retreat of the same size, and fracturing is concentrated in the terminations and the downward half of the glacier's own fluctuations. At 0 only unloading fractures the rock. There is no healing: damage stays until a landslide removes the rock (flagged for later).", SRC, "asserted"),
     erosion: M("Erosion rate", ["dR/dt = E = (slider) × " + GL.DEFAULTS.Eref + " T<sub>0</sub> per kyr"],
       "Glacial erosion deepening the valley and so raising the relief of its walls, at a constant rate wherever there is ice: the whole record for the thick glacier, and not while the retreating glacier is gone (relief then stands still). At the default, relief would grow by 2.4 times the ice-free threshold over the 200 kyr if nothing failed. Faster erosion brings relief up to the threshold sooner after each landslide, so failures are more frequent and relief stays close to the threshold; at zero relief only falls, and only the thinning ice or fracturing can fail the slope.", SRC, "asserted"),
     sens: M("Glacier sensitivity", ["T = T<sub>0</sub> + B·b(H) − damage,   B = (slider) × " + B_REF + " T<sub>0</sub>", "b = (1 − e<sup>−H/H<sub>s</sub></sup>) / (1 − e<sup>−1/H<sub>s</sub></sup>),   H<sub>s</sub> = 0.3"],
@@ -59,9 +61,9 @@
     drawTime: M("Drawing time", ["t<sub>cursor</sub> advances 200 kyr / (drawing time) per second"],
       "How many seconds the record takes to draw across the slide. It changes nothing in the model, only the pace of the animation.", null),
     theme: M("Slide background", [], "Light or dark, to match the deck. Colours only; the saved SVG uses the theme shown.", null),
-    frame: M("Sliders in the frame", [], "The sliders (weakening, erosion rate, glacier sensitivity and, for the retreating glacier, mid-Holocene retreat) sit inside the 16:9 frame under the ice panel, where they stay visible in full screen. They are the same quantities as the controls of the same name below and move together with them. The saved SVG does not include them.", null),
-    section: M("Cross-section", ["z(x) = min( z<sub>relict</sub>(x),  z<sub>floor</sub> + C·x² ),   C = T<sub>0</sub> + B,   z<sub>crest</sub> − z<sub>floor</sub> = R(t)", "landslide R → R′:  z ← min( z,  z<sub>crest</sub>′ − s·(1 − x) )  above where they meet,   z<sub>crest</sub>′ = z<sub>floor</sub> + R′,   s = min( 1.5,  s<sub>tangent</sub> )", "ice level:  z<sub>floor</sub> + C·H(t);   damaged depth:  R · D / T<sub>intact</sub> · 6.75·s²(1 − s)"],
-      "The same history drawn as a valley, in the circle at the lower left: a little more than half of a glacial trough, the crest on the left and the valley axis with its glacier on the right, rock brown (the colour of the relief line) and the glacier blue. The height from the valley floor to the crest is the relief on the graph at the time cursor, at every instant. The surface is the lower of two shapes. <b>Glacial erosion:</b> the glacier cuts the floor down and a U, a parabola z ∝ x² (the usual shape of a glacial trough), climbs from it; above where it meets the older surface, that surface is untouched. As the floor goes down the U climbs the wall and steepens it, to a full U, floor to crest, at the highest threshold. Erosion stops while the glacier is gone. <b>Landslide:</b> a wedge off the upper wall. The crest comes down by the drop in relief, the failure surface is a plane from the new crest down to the wall (42° as drawn; after a very large drop, the steepest plane that still meets the trough, down to about 26°), and the trough below it is never touched, so the floor stays a U. The debris is not kept in the section: it lands on the glacier and is carried away. This is what a stability analysis of such a section gives (py/xsection_experiment.py: wedges above the ice surface on planes of 40–47°, the trough below surviving). <b>Glacier:</b> fills the trough to a depth set by the ice thickness on the graph; the thickest ice stands as high as the highest crest, so where it is thicker than the relief it covers the crests. <b>Weakening:</b> damaged rock is a pale lens under the upper wall, thinning out downwards and thickest two thirds of the way up; its depth there is the same fraction of the wall's height as the threshold has lost to damage (and at most half the height above the floor), and the landslide that removes the damage removes it. The floor is held at a fixed level in the circle, so erosion shows as the walls growing taller above the glacier and the bedding rising through them (Rock texture). It is a reading of R(t), with no effect on it.", SRC, "asserted"),
+    frame: M("Sliders in the frame", [], "The sliders (weakening, erosion rate, glacier sensitivity and, for the retreating glacier, mid-Holocene retreat) sit inside the 16:9 frame under the ice panel, where they stay visible in full screen, with a Replay button at the right that draws the record again from the start. They are the same quantities as the controls of the same name below and move together with them. The saved SVG does not include them. Hidden, the Replay button goes too.", null),
+    section: M("Cross-section", ["z(x) = min( z<sub>relict</sub>(x),  z<sub>floor</sub> + C·x² ),   C = T<sub>0</sub> + B + base,   z<sub>crest</sub> − z<sub>floor</sub> = R(t) + base,   base = " + GL.SEC_BASE + " T<sub>0</sub>", "landslide R → R′:  z ← min( z,  z<sub>crest</sub>′ − s·(1 − x) )  above where they meet,   z<sub>crest</sub>′ = z<sub>floor</sub> + R′,   s = min( 1.5,  s<sub>tangent</sub> )", "ice level:  z<sub>floor</sub> + C·H(t);   damaged depth:  R · D / T<sub>intact</sub> · 6.75·s²(1 − s)"],
+      "The same history drawn as a valley, in the circle at the lower left: a little more than half of a glacial trough, the crest on the left and the valley axis with its glacier on the right, rock brown (the colour of the relief line) and the glacier blue. The height from the valley floor to the crest is the relief on the graph at the time cursor plus a fixed base of " + GL.SEC_BASE + " T<sub>0</sub>, at every instant: the graph's rules use only differences of relief (shift the threshold, the floor and the relief together and the curves do not change), so what is plotted can be the top of a wall that stays mountainous throughout, and the section is drawn that way. Changes in the crest's height are exactly the changes on the graph; the base keeps them from flattening the valley. The surface is the lower of two shapes. <b>Glacial erosion:</b> the glacier cuts the floor down and a U, a parabola z ∝ x² (the usual shape of a glacial trough), climbs from it; above where it meets the older surface, that surface is untouched. As the floor goes down the U climbs the wall and steepens it, to a full U, floor to crest, at the highest threshold. Erosion stops while the glacier is gone. <b>Landslide:</b> a wedge off the upper wall. The crest comes down by the drop in relief, the failure surface is a plane from the new crest down to the wall (42° as drawn; after a very large drop, the steepest plane that still meets the trough, down to about 26°), and the trough below it is never touched, so the floor stays a U. The debris is not kept in the section: it lands on the glacier and is carried away. This is what a stability analysis of such a section gives (py/xsection_experiment.py: wedges above the ice surface on planes of 40–47°, the trough below surviving). <b>Glacier:</b> fills the trough to a depth set by the ice thickness on the graph; the thickest ice stands as high as the highest crest, so where it is thicker than the relief it covers the crests. <b>Weakening:</b> damaged rock is a pale lens under the upper wall, thinning out downwards and thickest two thirds of the way up; its depth there is the same fraction of the wall's height as the threshold has lost to damage (and at most half the height above the floor), and the landslide that removes the damage removes it. The floor is held at a fixed level in the circle, so erosion shows as the walls growing taller above the glacier and the bedding rising through them (Rock texture). It is a reading of R(t), with no effect on it.", SRC, "asserted"),
     texture: M("Rock texture", ["offset(t) = ∫ E dt  (glacial erosion so far), upwards;   period 1.2 × the circle's diameter"],
       "Bedding drawn faintly in the rock of the cross-section: folded beds of uneven thickness, cut by a few short faults whose throw dies out towards their tips. It moves upwards past the valley floor at the erosion rate: the floor is held still in the circle, so rock uplift equal to the glacier's downcutting shows as the beds rising through the walls, and they stand still while the glacier is gone. The pattern repeats every 1.2 circle diameters, so no repeat is in view at once. It is decoration that carries one fact (uplift = erosion); the folds and faults are drawn, not modelled. The slider is its contrast; 0 hides it.", SRC, "asserted"),
     ref: M("Threshold without damage", ["T<sub>intact</sub> = T<sub>0</sub> + B·b(H),   b = (1 − e<sup>−H/H<sub>s</sub></sup>) / (1 − e<sup>−1/H<sub>s</sub></sup>),   H<sub>s</sub> = 0.3"],
@@ -76,6 +78,7 @@
 
   var specs = [
     { id: "weak", label: "Weakening", type: "range", val: 1, min: 0, max: 3, step: 0.05, fmt: function (v) { return "× " + v.toFixed(2); }, group: "Glacier", method: m.weak },
+    { id: "load", label: "Weakening while loading", type: "range", val: GL.DEFAULTS.load, min: 0, max: 1, step: 0.05, fmt: function (v) { return "× " + v.toFixed(2); }, group: "Glacier", method: m.load },
     { id: "erosion", label: "Erosion rate", type: "range", val: 1, min: 0, max: 3, step: 0.05, fmt: function (v) { return "× " + v.toFixed(2); }, group: "Glacier", method: m.erosion },
     { id: "sens", label: "Glacier sensitivity", type: "range", val: 1, min: 0, max: 2, step: 0.05, fmt: function (v) { return "× " + v.toFixed(2); }, group: "Glacier", method: m.sens },
     { id: "holo", label: "Mid-Holocene retreat", type: "range", val: 1, min: 0, max: 1, step: 0.05, fmt: holoFmt, group: "Glacier", method: m.holo },
@@ -177,7 +180,7 @@
     return ba + (bb - ba) * (t - a[0]) / (b[0] - a[0]);
   }
   function modelParams() {
-    return { W: state.weak * W_REF, E: state.erosion, B: state.sens * B_REF, holo: state.holo, R0: state.R0, seed: state.seed, ice: state.ice };
+    return { W: state.weak * W_REF, E: state.erosion, B: state.sens * B_REF, holo: state.holo, load: state.load, R0: state.R0, seed: state.seed, ice: state.ice };
   }
 
   function rebuild() {
@@ -233,7 +236,7 @@
   // centre to ridge) mirrored about the centre and about the ridges, x from −2 to 2, and drawn
   // right to left (the ridge x = 1 left of the circle's centre, the valley x = 0 right of it).
   function secPath(pts, lead) {
-    var wpx = SEC_W * SEC_R, v = 2 * SEC_FILL * SEC_R / (sim.p.T0 + sim.p.B), s = "", i;
+    var wpx = SEC_W * SEC_R, v = 2 * SEC_FILL * SEC_R / GL.secC(sim.p), s = "", i;
     for (i = 0; i < pts.length; i++) s += (i ? "L" : lead) + (SEC_X - (pts[i][0] - 0.5) * wpx).toFixed(2) + "," + (SEC_Y - pts[i][1] * v).toFixed(2);
     return s;
   }
@@ -341,7 +344,7 @@
     secRock.attr("d", dRock); secRockClip.attr("d", dRock);
     if (state.texture > 0) {
       // rock uplift past the fixed floor = erosion so far, in px (the vertical scale of secPath)
-      var upPx = sec.up * 2 * SEC_FILL * SEC_R / (sim.p.T0 + sim.p.B);
+      var upPx = sec.up * 2 * SEC_FILL * SEC_R / GL.secC(sim.p);
       secTex.attr("transform", "translate(0," + (-(upPx % TEX_P)).toFixed(2) + ")");
     }
     secWeak.attr("d", secLens(sec.pts, sec.weak * sec.R));
@@ -381,7 +384,13 @@
       .on("input", function () { state[fc.id] = +this.value; controls.refresh(); onChange(fc.id); })
       .on("change", function () { this.blur(); }); // hand the keys back to the slide
   });
+  // Replay, in the frame (so a slide has it too): right of "Time", level with the sliders.
+  var replayBtn = slide.append("button").attr("id", "frame-replay").attr("type", "button")
+    .attr("title", "Draw the record again from the start, with the sliders as they are (key R)").text("↻ Replay")
+    .on("click", function () { setSlow(false); replay(); this.blur(); }); // blur: hand the keys back to the slide
   function syncFrame() {
+    replayBtn.style("display", state.frame === "off" ? "none" : null)
+      .style("--fc-text", pal.text).style("--fc-line", pal.axis);
     frame.style("display", state.frame === "off" ? "none" : null)
       .style("--fc-text", pal.text).style("--fc-line", pal.axis).style("--fc-ink", pal.ink);
     frameCtl.forEach(function (fc) {
@@ -399,8 +408,8 @@
   });
   GS.ui.tip.attach(hitThr, function () {
     return GS.ui.curveTip("Threshold", pal.ink, "solid",
-      "The relief the valley wall can hold. The ice buttresses it, on a saturating curve: the response is stretched where the ice is thin and compressed where it is thick, so the threshold hardly moves through the glacials and drops fast in the terminations and when the ice is nearly gone. Each change in buttressing stresses the rock, which fractures after a nearly fixed amount of change and steps the threshold down (the heavy marks). A landslide removes the damaged rock and the threshold returns to its buttressed value. Right of the cursor it is drawn level, as it stands now.",
-      "T = T<sub>0</sub> + B·b(H) − D,   B = " + sim.p.B + ",   H<sub>s</sub> = " + sim.p.Hs + ";   fracture: D ← D + W·q;   landslide: D ← 0");
+      "The relief the valley wall can hold. The ice buttresses it, on a saturating curve: the response is stretched where the ice is thin and compressed where it is thick, so the threshold hardly moves through the glacials and drops fast in the terminations and when the ice is nearly gone. Each change in buttressing stresses the rock (a fall in full, a rise for " + sim.p.load + " as much), which fractures after a nearly fixed amount of change and steps the threshold down (the heavy marks). A landslide removes the damaged rock and the threshold returns to its buttressed value. Right of the cursor it is drawn level, as it stands now.",
+      "T = T<sub>0</sub> + B·b(H) − D,   B = " + sim.p.B + ",   H<sub>s</sub> = " + sim.p.Hs + ";   fracture (after ∫ w·|d(B·b)| = q,  w = 1 falling, " + sim.p.load + " rising): D ← D + W·q;   landslide: D ← 0");
   });
   GS.ui.tip.attach(hitRef, function () {
     return GS.ui.curveTip("Threshold without damage", pal.ice, "solid", "Buttressing alone: what the threshold would be without fracturing. The gap below it is the damage standing in the rock.", "T<sub>0</sub> + B·b(H)");
@@ -408,7 +417,7 @@
   GS.ui.tip.attach(hitSec, function () {
     var sec = GL.sectionAt(sim, secStates, tc);
     return GS.ui.curveTip("Cross-section", pal.rock, "fill",
-      "A glacial trough of the slope whose relief the graph plots: valley floor to crest is " + sec.R.toFixed(2) + " T<sub>0</sub> at the time cursor" +
+      "A glacial trough of the slope whose relief the graph plots: valley floor to crest is the relief on the graph, " + sec.R.toFixed(2) + " T<sub>0</sub> at the time cursor, on a base of " + GL.SEC_BASE + " T<sub>0</sub>" +
       (sec.H > 0 ? ", with the glacier " + Math.round(100 * sec.H) + " % of its largest thickness." : ", and the glacier is gone.") +
       " The glacier cuts a U from the floor up and steepens the wall; each landslide takes a slab off the upper wall and lowers the crest, leaving a straight slope." +
       (sec.weak > 0.005 ? " The pale lens is damaged rock: " + Math.round(100 * sec.weak) + " % of the threshold lost to fracturing; the next landslide removes it." : "") + " Details on the Cross-section control below.",
@@ -495,6 +504,32 @@
   tp.append("button").text("Replay").on("click", function () { setSlow(false); replay(); this.blur(); });
   tp.append("button").text("Full screen").on("click", function () { fullscreen(); this.blur(); });
   tp.append("button").text("Save SVG").attr("title", "The frame as shown, 1920 × 1080, self-contained").on("click", function () { saveSvg(); this.blur(); });
+  // Copy for a deck: this view as a live element for the deck editor's clipboard (Presentation,
+  // lib/editor.js: paste on a slide). src is the deck's own copy of this page
+  // (live/geomorph_sandbox/, as tools/sync_live.sh lays it out) with every setting that differs
+  // from the defaults; no size, so the editor makes it fill the slide.
+  function liveElement() {
+    var q = new URLSearchParams();
+    q.set("embed", "1");
+    specs.forEach(function (c) { if (state[c.id] !== c.val) q.set(c.id, state[c.id]); });
+    return { type: "live", src: "live/geomorph_sandbox/relief_limit/glacier.html?" + q.toString() };
+  }
+  var copyBtn = tp.append("button").text("Copy for a deck")
+    .attr("title", "Put this figure, with the settings shown, on the clipboard as a live figure: in the deck editor, go to a slide without a figure and paste (Cmd-V). For decks that hold a copy of this page (live/geomorph_sandbox/).")
+    .on("click", function () {
+      var txt = JSON.stringify(liveElement()), btn = this;
+      function said(t) { copyBtn.text(t); setTimeout(function () { copyBtn.text("Copy for a deck"); }, 2500); btn.blur(); }
+      function fallback() {
+        var ta = document.createElement("textarea"), ok = false;
+        ta.value = txt; document.body.appendChild(ta); ta.select();
+        try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        if (!ok) console.log(txt);
+        said(ok ? "Copied: paste on a slide" : "Could not copy (see console)");
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { said("Copied: paste on a slide"); }, fallback); else fallback();
+    });
+  window.GS_glacier_live = liveElement;
   tp.append("span").attr("class", "keys").html("<kbd>space</kbd> play / pause  ·  <kbd>←</kbd> <kbd>→</kbd> step when paused  ·  click or drag in the graphs to move  ·  <kbd>S</kbd> play slow  ·  <kbd>R</kbd> replay  ·  <kbd>F</kbd> full screen");
   function buttons() { playBtn.text(playing ? "Pause" : "Play"); }
 

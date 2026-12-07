@@ -23,7 +23,10 @@
  *               buttressing  b = (1 − e^(−H/Hs)) / (1 − e^(−1/Hs)), Hs = 0.3, B fixed, at the
  *                            nodes of the ice polyline, linear between them: saturating, so the
  *                            response is stretched for thin ice and compressed for thick ice
- *               weakening    the stress change is the change in buttressing |d(B·b)|; it
+ *               weakening    the stress change is the change in buttressing |d(B·b)|, counted
+ *                            in full while the buttressing falls (unloading) and at the
+ *                            fraction p.load (0.2) while it rises (loading; user direction
+ *                            2026-12-06: load = 1 is the rule until then); it
  *                            accumulates from the last fracture, and when it reaches a quota
  *                            q = qMean·(1 + qJit·(2u − 1)) (u uniform, its own stream) the rock
  *                            fractures: D += W·q, a step down in T, where
@@ -79,6 +82,7 @@
     E: 1,          // erosion, as a multiple of Eref
     Eref: 0.012,   // relief per kyr at E = 1
     W: 1,          // weakening: drop of T per unit change in buttressing at a fracture
+    load: 0.2,     // share of a rise in buttressing (loading) that counts as stress change; a fall counts in full. 1 until 2026-12-06
     qMean: 0.025,  // mean change in buttressing between fractures (threshold units)
     qJit: 0.25,    // quota spread: q uniform in qMean·(1 ± qJit)
     R0: 1.3,       // above the mean relief and the ice-free threshold: a slope held up by the ice
@@ -147,7 +151,7 @@
   function simulate(params) {
     var p = Object.assign({}, DEFAULTS, params || {});
     var ice = makeIce(p), nextD = makeSizes(p), nextQ = makeQuotas(p);
-    var E = p.E * p.Eref, B = p.B, T0 = p.T0, W = p.W, floor = Math.max(p.floor, 0);
+    var E = p.E * p.Eref, B = p.B, T0 = p.T0, W = p.W, floor = Math.max(p.floor, 0), load = Math.max(p.load, 0), rate;
     var Dc = Math.max(T0 - floor, 0);             // the cohesive part of the threshold: all that damage can take
     var Draw = 0, Dn;                             // Dmg the threshold lost, Draw the damage (sum of W·q) behind it
     var Dmg = 0, acc = 0, q = nextQ(), t = 0, H = ice[0][1], Bt = B * butt(H, p), Bt1, sb;
@@ -169,20 +173,21 @@
       s = t1 > t ? (H1 - H) / (t1 - t) : 0;       // dH/dt on this cell
       Bt1 = B * butt(H1, p);
       sb = t1 > t ? (Bt1 - Bt) / (t1 - t) : 0;   // d(buttressing)/dt on this cell
+      rate = Math.abs(sb) * (sb > 0 ? load : 1);  // stress change per unit time: loading counts for less
       Ec = H > 0 || H1 > 0 ? E : 0;              // glacial erosion only where there is ice
       for (;;) {
         gap = T0 - Dmg + Bt - R;                // ≥ 0
         closing = Ec - sb;                         // d(R − T)/dt
         tf = closing > 0 ? t + gap / closing : Infinity;
-        tq = sb !== 0 ? t + (q - acc) / Math.abs(sb) : Infinity;
+        tq = rate > 0 ? t + (q - acc) / rate : Infinity;
         tn = Math.min(tf, tq, t1);
         if (tn >= t1 - EPS && tf > t1 - EPS && tq > t1 - EPS) {
-          acc += Math.abs(sb) * (t1 - t); R += Ec * (t1 - t); t = t1; H = H1; Bt = Bt1;
+          acc += rate * (t1 - t); R += Ec * (t1 - t); t = t1; H = H1; Bt = Bt1;
           R = Math.min(R, T0 - Dmg + Bt);
           break;
         }
         dt = tn - t;
-        acc += Math.abs(sb) * dt; R += Ec * dt; H += s * dt; Bt += sb * dt; t = tn;
+        acc += rate * dt; R += Ec * dt; H += s * dt; Bt += sb * dt; t = tn;
         path.push([t, R]); thr.push([t, T0 - Dmg + Bt]);
         if (tq <= tf) {                            // fracture
           Told = T0 - Dmg + Bt;
@@ -234,10 +239,17 @@
   //               flat-topped: never over the crest
   //   weakening   damage D / T_intact, drawn as a lens under the upper wall (glacier_app.js)
   //   datum       the floor: drawn at −SEC_DATUM·C, so a full trough is about centred
+  //   base        (2026-12-06) the wall is drawn SEC_BASE·T0 taller than the relief on the graph:
+  //               z_crest − z_floor = R(t) + SEC_BASE·T0, and C = T0 + B + SEC_BASE·T0. The
+  //               graph's rules use only differences of relief (shift T0, floor and R0 together
+  //               and the curves shift with them, py/test_glacier_buttress.py), so the plotted
+  //               relief can be the top of a wall that stays mountainous; the base makes the
+  //               section say so. Drawing only: R(t) is not changed. Everywhere above and below
+  //               in this section, "R" is the drawn relief R + SEC_BASE·T0
   // Mirrored in py/glacier_buttress.py and checked there. Nothing here feeds back on R(t).
   // SEC_S in units of C per half-spacing, so the section draws the same at any B (1.5 in section
   // units at B = 0.5, the value before 2026-12-02)
-  var SEC_N = 32, SEC_ICE = 1.0, SEC_S = 1.0, SEC_DATUM = 0.45;
+  var SEC_N = 32, SEC_ICE = 1.0, SEC_S = 1.0, SEC_DATUM = 0.45, SEC_BASE = 1.0;
 
   function secArea(poly, xTo) {
     var a = 0, i, p0, p1, zc;
@@ -306,17 +318,17 @@
     for (j = 0; j < cur.length; j++) if (cur[j][0] < xc - 1e-12) out.push(cur[j].slice());
     return { rel: out.concat(nw.slice(i)), xcut: xc, slope: sl };
   }
-  function secC(p) { return p.T0 + p.B; }
+  function secC(p) { return p.T0 + p.B + SEC_BASE * p.T0; }
   // [{t, rel, pre}]: the relict surface from each landslide on; at t = 0 a trough of relief R0
   // under a crest at 0, with the failure slope from the crest down to it.
   function sectionStates(sim) {
-    var C = secC(sim.p), R0 = sim.path[0][1], i, f, cur, ls, g, j;
+    var C = secC(sim.p), bs = SEC_BASE * sim.p.T0, R0 = sim.path[0][1] + bs, i, f, cur, ls, g, j;
     var rel = secLandslide(secMin([[0, 0], [1, 0]], secTrough(-R0, Math.max(C, R0))), R0, C).rel;
     var out = [{ t: 0, rel: rel, pre: null, ghost: null }];
     for (i = 0; i < sim.fails.length; i++) {
       f = sim.fails[i];
       if (f.from - f.to <= EPS) continue;
-      cur = secSurface(rel, f.from, C); ls = secLandslide(cur, f.to, C); rel = ls.rel;
+      cur = secSurface(rel, f.from + bs, C); ls = secLandslide(cur, f.to + bs, C); rel = ls.rel;
       g = [[ls.xcut, secValue(cur, ls.xcut)]];             // ghost: the part of the old surface that failed
       for (j = 0; j < cur.length; j++) if (cur[j][0] > ls.xcut + 1e-12) g.push(cur[j].slice());
       out.push({ t: f.t, rel: rel, pre: cur, xcut: ls.xcut, slope: ls.slope, ghost: g });
@@ -330,7 +342,7 @@
     var p = sim.p, C = secC(p), k = 0, st, R, cur, m, ice = sim.ice, n = ice.length - 1, i, ba, bb, Ti, H, pts;
     while (k + 1 < states.length && states[k + 1].t <= t) k++;
     st = states[k]; R = valueAt(sim.path, t);
-    cur = secSurface(st.rel, R, C); m = cur[0][1] + SEC_DATUM * C;
+    cur = secSurface(st.rel, R + SEC_BASE * p.T0, C); m = cur[0][1] + SEC_DATUM * C;
     function shift(v) { return [v[0], v[1] - m]; }
     pts = cur.map(shift);
     i = Math.min(Math.max(Math.floor(t / p.dtH), 0), n - 1);
@@ -340,7 +352,7 @@
     // rock uplift relative to the floor so far = glacial erosion so far (the texture's offset)
     var up = R - sim.path[0][1], j;
     for (j = 0; j < sim.fails.length && sim.fails[j].t <= t; j++) up += sim.fails[j].from - sim.fails[j].to;
-    return { up: up, pts: pts, R: R, ghost: st.ghost ? st.ghost.map(shift) : null, age: t - st.t,
+    return { up: up, pts: pts, R: R, Rd: R + SEC_BASE * p.T0, ghost: st.ghost ? st.ghost.map(shift) : null, age: t - st.t,
              weak: Math.max(0, (Ti - valueAt(sim.thr, t)) / Ti), H: H, zIce: pts[0][1] + SEC_ICE * C * H };
   }
   // Same line as py/glacier_buttress.py section_fingerprint() prints.
@@ -366,5 +378,5 @@
   }
 
   GS.glacier = { DEFAULTS: DEFAULTS, ICE_KEYS: ICE_KEYS, ICE: ICE, iceKeys: iceKeys, HOLO_LIA: HOLO_LIA, butt: butt, simulate: simulate, makeIce: makeIce, valueAt: valueAt, fingerprint: fingerprint,
-                 sectionStates: sectionStates, sectionAt: sectionAt, sectionFingerprint: sectionFingerprint, SEC_ICE: SEC_ICE, SEC_S: SEC_S };
+                 sectionStates: sectionStates, sectionAt: sectionAt, sectionFingerprint: sectionFingerprint, SEC_ICE: SEC_ICE, SEC_S: SEC_S, SEC_BASE: SEC_BASE, secC: secC };
 })(typeof window !== "undefined" ? window : this);

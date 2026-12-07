@@ -25,7 +25,10 @@ thickness (0..1).
               buttressing: b = (1 - exp(-H/Hs)) / (1 - exp(-1/Hs)), Hs = 0.3, at the nodes of
                            the ice polyline, linear between them: saturating, so the response
                            is stretched where the ice is thin and compressed where it is thick
-              weakening:   the stress change is the change in buttressing |d(B*b)|; it
+              weakening:   the stress change is the change in buttressing |d(B*b)|, counted in
+                           full while the buttressing falls (unloading) and at the fraction
+                           p["load"] (0.2) while it rises (loading; user direction 2026-12-06:
+                           load = 1 is the rule until then); it
                            accumulates from the last fracture, and when it reaches a quota
                            q = qMean*(1 + qJit*(2u - 1)) (u uniform, its own stream) the rock
                            fractures: D += W*q, a step down in T
@@ -76,6 +79,7 @@ DEFAULTS = dict(
     E=1.0,        # erosion, as a multiple of Eref
     Eref=0.012,   # relief per kyr at E = 1
     W=1.0,        # weakening: drop of T per unit change in buttressing at a fracture
+    load=0.2,     # share of a rise in buttressing (loading) that counts as stress change; a fall counts in full. 1 until 2026-12-06
     qMean=0.025,  # mean change in buttressing between fractures (threshold units)
     qJit=0.25,    # quota spread: q uniform in qMean*(1 ± qJit)
     R0=1.3,      # above the mean relief and the ice-free threshold: a slope held up by the ice
@@ -152,6 +156,7 @@ def simulate(params=None):
     ice = make_ice(p); nextD = make_sizes(p); nextQ = make_quotas(p)
     E = p["E"] * p["Eref"]; B = p["B"]; T0 = p["T0"]; W = p["W"]; floor = max(p["floor"], 0.0)
     Dc = max(T0 - floor, 0.0)                         # the cohesive part of the threshold: all that damage can take
+    load = max(p["load"], 0.0)
     Dmg = 0.0; Draw = 0.0; acc = 0.0; q = nextQ()     # Dmg the threshold lost, Draw the damage (sum of W*q) behind it
     t = 0.0; H = ice[0][1]; Bt = B * butt(H, p)
     R = min(p["R0"], T0 + Bt)
@@ -172,19 +177,20 @@ def simulate(params=None):
         s = (H1 - H) / (t1 - t) if t1 > t else 0.0   # dH/dt on this cell
         Bt1 = B * butt(H1, p)
         sb = (Bt1 - Bt) / (t1 - t) if t1 > t else 0.0  # d(buttressing)/dt on this cell
+        rate = abs(sb) * (load if sb > 0 else 1.0)    # stress change per unit time: loading counts for less
         Ec = E if (H > 0 or H1 > 0) else 0.0          # glacial erosion only where there is ice
         while True:
             gap = T0 - Dmg + Bt - R                  # >= 0
             closing = Ec - sb                           # d(R - T)/dt
             tf = t + gap / closing if closing > 0 else math.inf
-            tq = t + (q - acc) / abs(sb) if sb != 0 else math.inf
+            tq = t + (q - acc) / rate if rate > 0 else math.inf
             tn = min(tf, tq, t1)
             if tn >= t1 - EPS and tf > t1 - EPS and tq > t1 - EPS:
-                acc += abs(sb) * (t1 - t); R += Ec * (t1 - t); t = t1; H = H1; Bt = Bt1
+                acc += rate * (t1 - t); R += Ec * (t1 - t); t = t1; H = H1; Bt = Bt1
                 R = min(R, T0 - Dmg + Bt)
                 break
             dt = tn - t
-            acc += abs(sb) * dt; R += Ec * dt; H += s * dt; Bt += sb * dt; t = tn
+            acc += rate * dt; R += Ec * dt; H += s * dt; Bt += sb * dt; t = tn
             path.append([t, R]); thr.append([t, T0 - Dmg + Bt])
             if tq <= tf:                                # fracture
                 Told = T0 - Dmg + Bt
@@ -225,7 +231,12 @@ def simulate(params=None):
 #               flat-topped: never over the crest
 #   weakening   a lens under the upper wall (glacier_app.js), depth (D / T_intact)*R*6.75*s^2*(1 - s)
 #   datum       the floor: drawn at -SEC_DATUM*C, so a full trough is about centred
+#   base        (2026-12-06) the wall is drawn SEC_BASE*T0 taller than the relief on the graph:
+#               z_crest - z_floor = R(t) + SEC_BASE*T0, and C = T0 + B + SEC_BASE*T0. The graph's
+#               rules use only differences of relief, so the plotted relief can be the top of a
+#               wall that stays mountainous. Drawing only. Above and below, "R" is the drawn relief
 # Nothing here feeds back on R(t).
+SEC_BASE = 1.0
 SEC_N = 32
 SEC_ICE = 1.0   # ice level above the floor per unit H, in units of C: the thickest ice reaches the highest crest
 SEC_DATUM = 0.45  # the floor is drawn at -SEC_DATUM*C
@@ -299,17 +310,17 @@ def sec_landslide(cur, Rn, C):
     return [v[:] for v in cur if v[0] < xc - 1e-12] + new[i:], xc, sl
 
 def sec_C(p):
-    return p["T0"] + p["B"]
+    return p["T0"] + p["B"] + SEC_BASE * p["T0"]
 
 def section_states(sim):
     """[{t, rel, pre}]: the relict surface from each landslide on; at t = 0 a trough of relief R0
     under a crest at 0, with the failure slope from the crest down to it"""
-    p = sim["p"]; C = sec_C(p); R0 = sim["path"][0][1]
+    p = sim["p"]; C = sec_C(p); bs = SEC_BASE * p["T0"]; R0 = sim["path"][0][1] + bs
     rel, _, _ = sec_landslide(sec_min([[0.0, 0.0], [1.0, 0.0]], sec_trough(-R0, max(C, R0))), R0, C)
     out = [dict(t=0.0, rel=rel, pre=None, ghost=None)]
     for f in sim["fails"]:
         if f["frm"] - f["to"] <= EPS: continue
-        cur = sec_surface(rel, f["frm"], C); rel, xc, sl = sec_landslide(cur, f["to"], C)
+        cur = sec_surface(rel, f["frm"] + bs, C); rel, xc, sl = sec_landslide(cur, f["to"] + bs, C)
         # ghost: the part of the old surface that failed (x_cut to the crest)
         out.append(dict(t=f["t"], rel=rel, pre=cur, xcut=xc, slope=sl,
                         ghost=[[xc, sec_value(cur, xc)]] + [v[:] for v in cur if v[0] > xc + 1e-12]))
@@ -319,7 +330,7 @@ def section_at(sim, states, t):
     p = sim["p"]; C = sec_C(p); k = 0
     while k + 1 < len(states) and states[k + 1]["t"] <= t: k += 1
     st = states[k]; R = value_at(sim["path"], t)
-    cur = sec_surface(st["rel"], R, C); m = cur[0][1] + SEC_DATUM * C
+    cur = sec_surface(st["rel"], R + SEC_BASE * p["T0"], C); m = cur[0][1] + SEC_DATUM * C
     pts = [[v[0], v[1] - m] for v in cur]
     # intact threshold at t: buttressing at the ice nodes, linear between (as the model)
     ice = sim["ice"]; n = len(ice) - 1; i = min(max(int(t / p["dtH"]), 0), n - 1)
@@ -328,7 +339,7 @@ def section_at(sim, states, t):
     H = value_at(ice, t)
     # rock uplift relative to the floor so far = glacial erosion so far (the texture's offset)
     up = R - sim["path"][0][1] + sum(f["frm"] - f["to"] for f in sim["fails"] if f["t"] <= t)
-    return dict(up=up, pts=pts, R=R, ghost=[[v[0], v[1] - m] for v in st["ghost"]] if st["ghost"] else None,
+    return dict(up=up, pts=pts, R=R, Rd=R + SEC_BASE * p["T0"], ghost=[[v[0], v[1] - m] for v in st["ghost"]] if st["ghost"] else None,
                 age=t - st["t"], weak=max(0.0, (Ti - value_at(sim["thr"], t)) / Ti),
                 H=H, zIce=pts[0][1] + SEC_ICE * C * H)
 

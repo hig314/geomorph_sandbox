@@ -24,12 +24,12 @@ def butt_poly(s):
     """the buttressing B·b(H) at the ice nodes (the model interpolates it linearly)"""
     return [[v[0], s["p"]["B"] * gb.butt(v[1], s["p"])] for v in s["ice"]]
 
-def stress(ice, ta, tb):
-    """exact integral of |dy| over [ta, tb] on a polyline"""
+def stress(ice, ta, tb, load=1.0):
+    """exact integral of |dy| over [ta, tb] on a polyline, rises weighted by load"""
     s = 0.0
     for a, b in zip(ice, ice[1:]):
         lo, hi = max(a[0], ta), min(b[0], tb)
-        if hi > lo: s += abs(b[1] - a[1]) / (b[0] - a[0]) * (hi - lo)
+        if hi > lo: s += abs(b[1] - a[1]) / (b[0] - a[0]) * (hi - lo) * (load if b[1] > a[1] else 1.0)
     return s
 
 def erosion_on(ice, t):
@@ -45,7 +45,10 @@ SETS = [{}, {"W": 0}, {"W": 1}, {"E": 0}, {"E": 3}, {"E": 3, "W": 1}, {"seed": 3
         {"ice": "retreat"}, {"ice": "retreat", "W": 0, "E": 0.25}, {"ice": "retreat", "E": 3, "W": 1.5, "seed": 5},
         # the two sliders of 2026-12-06: glacier sensitivity B and mid-Holocene retreat holo
         {"B": 0}, {"B": 0.25, "ice": "retreat"}, {"B": 2}, {"B": 2, "ice": "retreat", "holo": 0.5, "W": 2},
-        {"ice": "retreat", "holo": 0}, {"ice": "retreat", "holo": 0.9, "seed": 3}, {"holo": 0.3}]
+        {"ice": "retreat", "holo": 0}, {"ice": "retreat", "holo": 0.9, "seed": 3}, {"holo": 0.3},
+        # loading counts for less than unloading (default 0.2): the old rule, none, and the user's screenshot of 2026-12-06
+        {"load": 1}, {"load": 1, "ice": "retreat"}, {"load": 0, "ice": "retreat"}, {"load": 0.5, "seed": 12},
+        {"ice": "retreat", "W": 2.4, "E": 0.1, "B": 0.4}]
 
 worst = dict(budget=0, thr=0, quota=0, slope=0)
 for c in SETS:
@@ -93,7 +96,7 @@ for c in SETS:
     # each fracture: the stress change since the previous one equals its quota
     prev = 0.0
     for f in s["fracs"]:
-        worst["quota"] = max(worst["quota"], abs(stress(butt_poly(s), prev, f["t"]) - f["q"])); prev = f["t"]
+        worst["quota"] = max(worst["quota"], abs(stress(butt_poly(s), prev, f["t"], p["load"]) - f["q"])); prev = f["t"]
         ok = ok and abs(f["q"] - p["qMean"]) <= p["qJit"] * p["qMean"] + 1e-12
     # damage D = Σ W·q since the last landslide; threshold lost = Dc·(1 − exp(−D/Dc)), Dc = T0 − floor
     Dc = max(p["T0"] - p["floor"], 0.0); Dr = 0.0; lost = 0.0
@@ -116,7 +119,7 @@ print("worst: budget %.1e, threshold reconstruction %.1e, quota vs ∫|d(B·b)| 
       (worst["budget"], worst["thr"], worst["quota"], worst["slope"]))
 check("relief budget R0 + E·(time with ice) − Σdrops = R_end", worst["budget"] < 1e-9)
 check("threshold = T0 + B·b(H) − damage since the last failure", worst["thr"] < 1e-9)
-check("each fracture after exactly its quota of buttressing change ∫|d(B·b)|", worst["quota"] < 1e-9)
+check("each fracture after exactly its quota of buttressing change ∫|d(B·b)|, rises weighted by load", worst["quota"] < 1e-9)
 check("relief grows at exactly E with ice, not at all without", worst["slope"] < 1e-9)
 
 # W = 0: no damage, the threshold is the buttressed one; fractures still drawn at the same times
@@ -171,7 +174,30 @@ check("B = 0: threshold = T0 throughout, no fractures, relief starts at T0", all
 nfr = [len(gb.simulate({"B": b})["fracs"]) for b in (0.5, 1, 2)]
 check("fractures in proportion to B (the quota is in threshold units)", abs(nfr[1] / nfr[0] - 2) < 0.1 and abs(nfr[2] / nfr[1] - 2) < 0.1, str(nfr))
 check("ice independent of B", gb.simulate({"B": 0.3})["ice"] == gb.simulate({})["ice"])
-check("thick history unchanged by the retreat option (fingerprint, at the B = 0.5 of when it was pinned)", gb.fingerprint({"B": 0.5}) == "909 1001 70 22 1180.597727950 1407.095841027 546.738034185")
+# loading counts for less: load = 1 is the rule as it was (fingerprints of 2026-12-06, before the change)
+check("load = 1 reproduces the model before loading was discounted (thick and retreating fingerprints)",
+      gb.fingerprint({"load": 1}) == "981 1144 142 21 1582.973815698 2035.905567635 546.738034185"
+      and gb.fingerprint({"load": 1, "ice": "retreat"}) == "1150 1482 309 23 1528.863128015 2265.358640284 502.180123418")
+def rising(s, t):
+    bp = butt_poly(s); return ice_at(bp, min(t + 1e-6, 200)) > ice_at(bp, max(t - 1e-6, 0)) + 1e-15
+sl0 = gb.simulate({"load": 0, "ice": "retreat"})
+check("load = 0: no fracture while the buttressing rises", sl0["fracs"] and not any(rising(sl0, f["t"]) for f in sl0["fracs"]), "%d fractures" % len(sl0["fracs"]))
+for ice in ("thick", "retreat"):
+    ss = [gb.simulate({"ice": ice, "load": l}) for l in (0, 0.2, 1)]; bp = butt_poly(ss[0])
+    up = stress(bp, 0, 200, 1.0) - stress(bp, 0, 200, 0.0); dn = stress(bp, 0, 200, 0.0)
+    nf = [len(s_["fracs"]) for s_ in ss]; ex = [(dn + l * up) / 0.025 for l in (0, 0.2, 1)]
+    check("fractures = (falls + load × rises of buttressing) / mean quota, %s" % ice, all(abs(a - b) <= 0.04 * b + 1 for a, b in zip(nf, ex)),
+          "falls %.2f, rises %.2f T0; fractures %s, expected %s" % (dn, up, nf, ["%.0f" % v for v in ex]))
+    def sat(s_):
+        b2 = butt_poly(s_); ls = [1 + ice_at(b2, 0.25 * k) - gb.value_at(s_["thr"], 0.25 * k) for k in range(801)]
+        return 100 * sum(l > 0.24 for l in ls) / 801, 100 * sum(l > 0.15 for l in ls) / 801
+    print("     %s: share of the record with > 80 %% / > 50 %% of the cohesion lost: load 0.2 %.0f %% / %.0f %%, load 1 %.0f %% / %.0f %%; landslides %d vs %d" % ((ice,) + sat(ss[1]) + sat(ss[2]) + (len(ss[1]["fails"]), len(ss[2]["fails"]))))
+# the curves do not know where zero relief is: shift T0, floor and R0 together and they shift with them
+for c in [{}, {"ice": "retreat"}, {"ice": "retreat", "W": 2.4, "E": 0.1, "B": 0.4}]:
+    a = gb.simulate(c); b = gb.simulate(dict(c, T0=10.0, floor=9.7, R0=10.3))
+    check("relief and threshold shift by 9 when T0, floor and R0 do (same events) %s" % c, len(a["path"]) == len(b["path"]) and len(a["fails"]) == len(b["fails"]) and len(a["fracs"]) == len(b["fracs"])
+          and max(abs(q[1] - p_[1] - 9) for p_, q in zip(a["path"], b["path"])) < 1e-9 and max(abs(q[1] - p_[1] - 9) for p_, q in zip(a["thr"], b["thr"])) < 1e-9)
+check("thick history unchanged by the retreat option (fingerprint, at the B = 0.5 of when it was pinned)", gb.fingerprint({"B": 0.5, "load": 1}) == "909 1001 70 22 1180.597727950 1407.095841027 546.738034185")
 
 # independent time-stepped integration of the same rules (same random streams, same order)
 def stepped(params, dt):
@@ -180,7 +206,7 @@ def stepped(params, dt):
     E = p["E"] * p["Eref"]; t = 0.0; bp = [[v[0], p["B"] * gb.butt(v[1], p)] for v in ice]; R = min(p["R0"], 1 + bp[0][1]); D = 0.0; acc = 0.0; q = nq(); out = []; bo = bp[0][1]
     n = int(round(p["tmax"] / dt))
     for k in range(1, n + 1):
-        t = p["tmax"] * k / n; bn = ice_at(bp, t); acc += abs(bn - bo); bo = bn; R += (E if erosion_on(ice, t - 0.5 * dt) else 0.0) * dt
+        t = p["tmax"] * k / n; bn = ice_at(bp, t); acc += abs(bn - bo) * (p["load"] if bn > bo else 1.0); bo = bn; R += (E if erosion_on(ice, t - 0.5 * dt) else 0.0) * dt
         if acc >= q: D += p["W"] * q; acc -= q; q = nq()
         Dc = max(1 - p["floor"], 0.0)
         T = 1 - (Dc * (1 - math.exp(-D / Dc)) if Dc > 0 else 0.0) + ice_at(bp, t)
@@ -191,7 +217,7 @@ def stepped(params, dt):
     return out, R
 for c in [{}, {"W": 0}, {"E": 2}, {"ice": "retreat"}]:
     ex = gb.simulate(c); tf = [f["t"] for f in ex["fails"]]; errs = []
-    for dt in [0.01, 0.0025, 0.000625, 0.00015625]:
+    for dt in [0.01, 0.0025, 0.000625, 0.00015625, 0.0000390625]:
         ts, Rend = stepped(c, dt)
         errs.append((len(ts) == len(tf), max([abs(a - b) for a, b in zip(ts, tf)] + [0]), abs(Rend - ex["path"][-1][1])))
     # first order, in steps (each error is set by where single events fall on the step grid):
@@ -203,14 +229,17 @@ for c in [{}, {"W": 0}, {"E": 2}, {"ice": "retreat"}]:
     # coarsest step (0.01 kyr) can miss or merge one event and so run a different sequence
     # (failure count off by one for E × 2 and the retreating history), so the count must match
     # and the ≥ 8× improvement hold over the three finer steps (a 16-fold refinement).
-    fine = errs[1:]
+    # With loading discounted (2026-12-06) the two coarsest steps (0.01, 0.0025 kyr) run a different
+    # sequence for the retreating history (23 landslides for 24), so a fifth, finer step was added
+    # and the count and the ≥ 8× improvement are judged over the three finest (0.000625 … 0.0000390625).
+    fine = errs[2:]
     ok = all(e[0] for e in fine) and all(b[1] < a[1] for a, b in zip(errs, errs[1:])) and \
         all(errs[-1][2] <= a[2] * (1 + 1e-9) for a in errs) and \
         errs[-1][1] <= fine[0][1] / 8 and errs[-1][2] <= fine[0][2] / 8
     check("time-stepped reference converges to the exact solution %s" % c, ok,
           "failure count same at " + "/".join("yes" if e[0] else "no" for e in errs) + "; worst time error " + " → ".join("%.2g" % e[1] for e in errs) + " kyr, R_end error " +
-          " → ".join("%.1e" % e[2] for e in errs) + " (dt 0.01 … 0.00015625); order %.2f, %.2f" %
-          (math.log(errs[0][1] / errs[-1][1]) / math.log(64), math.log(errs[0][2] / errs[-1][2]) / math.log(64)))
+          " → ".join("%.1e" % e[2] for e in errs) + " (dt 0.01 … 0.0000390625); order %.2f, %.2f" %
+          (math.log(errs[0][1] / errs[-1][1]) / math.log(256), math.log(errs[0][2] / errs[-1][2]) / math.log(256)))
 
 # ---- the cross-section (glacial trough) -------------------------------------------------
 S0 = gb.SEC_S
@@ -219,11 +248,11 @@ def tan_slope(R, C):
     return max((R - v[1]) / (1 - v[0]) for v in gb.sec_trough(0.0, max(C, R))[:-1])
 wr = wd = wc = 0.0; ok_mono = ok_rm = ok_scarp = ok_steep = ok_ice = ok_lens = ok_trough = ok_bed = ok_cut = True; nls = 0; removed = 0.0
 for c in SETS + [{"ice": "retreat", "W": 3}, {"W": 3, "E": 3}, {"R0": 0.2}]:
-    s = gb.simulate(c); states = gb.section_states(s); C = gb.sec_C(s["p"]); S = S0 * C
+    s = gb.simulate(c); states = gb.section_states(s); C = gb.sec_C(s["p"]); S = S0 * C; bs = gb.SEC_BASE * s["p"]["T0"]
     for k in range(1, len(states)):
         pre, rel = states[k]["pre"], states[k]["rel"]; f = [f for f in s["fails"] if f["t"] == states[k]["t"] and f["frm"] - f["to"] > gb.EPS][0]
         nls += 1; removed += gb.sec_area(pre) - gb.sec_area(rel)
-        wr = max(wr, abs(pre[-1][1] - pre[0][1] - f["frm"]), abs(rel[-1][1] - rel[0][1] - f["to"]))
+        wr = max(wr, abs(pre[-1][1] - pre[0][1] - f["frm"] - bs), abs(rel[-1][1] - rel[0][1] - f["to"] - bs))
         wc = max(wc, abs(rel[0][1] - pre[0][1]), abs((pre[-1][1] - rel[-1][1]) - (f["frm"] - f["to"])))   # floor kept, crest down by R - R'
         xs = sorted(set([v[0] for v in pre] + [v[0] for v in rel]))
         ok_rm = ok_rm and all(gb.sec_value(rel, x) <= gb.sec_value(pre, x) + 1e-12 for x in xs)           # only removes rock
@@ -240,7 +269,7 @@ for c in SETS + [{"ice": "retreat", "W": 3}, {"W": 3, "E": 3}, {"R0": 0.2}]:
             and (abs(sl - S) < 1e-12 or all(gb.sec_value(pre, x) >= zc - sl * (1 - x) - 1e-12 for x in xs))   # gentler only as the tangent
     for t in [0.0, 3.7, 29.9, 64.2, 78.0, 90.0, 101.9, 123.4, 150.05, 171.3, 188.8, 199.9, 200.0]:
         sec = gb.section_at(s, states, t); p = sec["pts"]; zf, zc = p[0][1], p[-1][1]
-        wr = max(wr, abs(zc - zf - sec["R"])); wd = max(wd, abs(zf + gb.SEC_DATUM * C))                            # relief = R(t); datum = floor
+        wr = max(wr, abs(zc - zf - sec["R"] - bs), abs(sec["Rd"] - sec["R"] - bs)); wd = max(wd, abs(zf + gb.SEC_DATUM * C))                            # relief = R(t); datum = floor
         ok_mono = ok_mono and all(b[0] > a[0] and b[1] >= a[1] - 1e-12 for a, b in zip(p, p[1:])) and p[0][0] == 0 and abs(p[-1][0] - 1) < 1e-12   # at B = 0 the trough meets the crest exactly and sec_min keeps the crossing's x, 1 - 1e-16
         # no benches (every slope > 0), and the slope into the crest is at least the one the last landslide left
         kk = max(j for j in range(len(states)) if states[j]["t"] <= t); Rk = states[kk]["rel"][-1][1] - states[kk]["rel"][0][1]
@@ -249,12 +278,12 @@ for c in SETS + [{"ice": "retreat", "W": 3}, {"W": 3, "E": 3}, {"R0": 0.2}]:
         # the glacier's bed is smooth at the valley centre (no notch): flat, or the U's first chord
         ok_bed = ok_bed and (p[1][1] - p[0][1]) / p[1][0] <= C / gb.SEC_N + 1e-9
         # carving only removes rock: the surface is never above the one the last landslide left
-        kk = max(j for j in range(len(states)) if states[j]["t"] <= t); cur = gb.sec_surface(states[kk]["rel"], sec["R"], C)
+        kk = max(j for j in range(len(states)) if states[j]["t"] <= t); cur = gb.sec_surface(states[kk]["rel"], sec["Rd"], C)
         ok_trough = ok_trough and all(v[1] <= gb.sec_value(states[kk]["rel"], v[0]) + 1e-12 for v in cur)
         ok_ice = ok_ice and abs(sec["zIce"] - zf - gb.SEC_ICE * C * sec["H"]) < 1e-12 \
             and (sec["H"] > 0 or sec["zIce"] == zf)
         ok_lens = ok_lens and 0 <= sec["weak"] < 1 and (c.get("W", 1) != 0 or sec["weak"] < 1e-12)
-check("section: floor-to-crest height = R(t) before and after every landslide and at sampled times", wr < 1e-9, "worst %.1e" % wr)
+check("section: floor-to-crest height = R(t) + the base (SEC_BASE·T0) before and after every landslide and at sampled times", wr < 1e-9, "worst %.1e" % wr)
 check("section: the floor is the datum (drawn at -0.45·C)", wd < 1e-12, "worst %.1e" % wd)
 check("section: a landslide keeps the floor and lowers the crest by exactly R - R'", wc < 1e-9, "%d landslides, worst %.1e" % (nls, wc))
 check("section: a landslide only removes rock", ok_rm and removed > 0, "area removed in all, %.3f" % removed)

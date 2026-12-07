@@ -514,6 +514,55 @@ the trough meets the crest exactly and the section's last point is at x = 1 − 
 Not yet decided: whether the slider should also act on the last interglacial, and the range of
 the sensitivity slider.
 
+**Loading counts for less, and a base under the section (2026-12-06, user direction).**
+What prompted it: at weakening × 2.4, erosion × 0.1, sensitivity × 0.4 (retreating glacier) the
+fracture steps of the last glacial were dots beside those of the penultimate one. Cause: damage
+takes a share of the cohesion left (Dc = T0 − floor = 0.3), and the stress budget is far larger
+than that: 7.7 T0 of buttressing change over the record at the defaults, 0.86 in the re-advance
+of 118–110 ka alone, when the slope is growing more stable and cannot shed damage by failing. So
+the rock was saturated (> 80 % of the cohesion gone) for 35 % of the retreating record, and
+between landslides that was the model's normal state. The user's judgement: real systems
+rarely reach that; cut the damage done while loading to about 20 %.
+
+    weakening   S = ∫ w·|d(B·b)|,  w = 1 where the buttressing falls (unloading),
+                w = `load` = 0.2 where it rises (loading). Quota, W and the cohesion-limited
+                loss are unchanged; `load` = 1 is the rule as it was. A control below the
+                frame ("Weakening while loading", 0–1), not in the frame.
+                At the defaults (seed 7): fractures 142 → 94 (thick), 309 → 198 (retreating);
+                landslides 21 → 20 and 23 → 24; share of the record with > 80 % of the
+                cohesion lost 35 → 27 % (retreating; > 50 %: 55 → 39 %), 0 % for the thick
+                glacier (> 50 %: 22 → 8 %). The retreating glacier still saturates in its
+                terminations: the fall of buttressing there (1.0 T0) is three times the cohesion.
+    healing     not modelled. Flagged by the user (2026-12-06) as consistent with how these
+                systems are understood and worth exploring later: damage decaying with time
+                (under thick, stable ice, say) instead of standing until a landslide.
+    base        the section's wall is drawn SEC_BASE·T0 = 1 T0 taller than the relief on the
+                graph, and C = T0 + B + SEC_BASE·T0. The rules use only differences of relief
+                (checked: T0, floor and R0 raised by 9 give the same events and curves shifted
+                by 9, to 1e-9), so the plotted relief can be the top of a wall that stays
+                mountainous; the section now draws that. Lowest / highest drawn wall at the
+                defaults: 0.62 (retreating; 0.42 without the base), 0.72 (thick; 0.57). The
+                value 1 keeps the changes easy to see (user: "retain some drama"). Drawing
+                only; angles as drawn are unchanged (slopes are in units of C).
+
+Checks (201, all pass): five more settings (load 1, 0, 0.5 and the user's screenshot) through
+every check; the fracture-quota check weights rises by `load`; `load` = 1 reproduces the two
+fingerprints of before the change; `load` = 0 gives no fracture while the buttressing rises;
+fracture counts equal (falls + load × rises) / mean quota; the shift invariance above; the
+section's height equals R + base. The time-stepped reference has a fifth, finer step
+(0.0000390625 kyr) and is judged over the three finest: with loading discounted its two
+coarsest steps run a different sequence for the retreating history (23 landslides for 24); it
+converges to the exact solution at first order for all four settings. Browser fingerprints
+equal Python's for the nine / four printed settings (2026-12-06).
+
+**Replay in the frame, Copy for a deck (2026-12-06).** A "↻ Replay" button sits in the frame,
+right of "Time" and level with the sliders, so a slide (`?embed=1`) can redraw the record after
+the sliders have been moved (hidden with "Sliders in frame"; not in the saved SVG). Under the
+frame, "Copy for a deck" puts `{"type": "live", "src": "live/geomorph_sandbox/relief_limit/glacier.html?embed=1&…"}`
+on the clipboard with every setting that differs from the defaults, for pasting on a slide in
+the deck editor (decks that hold a copy of the page; no size, so the editor fills the slide).
+The paste itself has not been tried in the editor.
+
 Asserted, open to change: the ice envelope and fluctuation amplitude; B = 1 (now a slider) and the
 saturating form with Hs = 0.3; that the stress change is the change in buttressing alone (no
 lag); the near-fixed quota (0.025 ± 25 %) and W = 1; damage
