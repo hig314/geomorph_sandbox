@@ -305,7 +305,7 @@ The concept is where the user wants it. What the figure has:
 
 ### Glacier buttressing (`relief_limit/glacier.html`, 2026-11-26)
 
-*2026-12-06, roughed out, not committed to the deck:* two more sliders, glacier sensitivity
+*2026-12-06, deployed to `gc_outline_43` the same day (figure files at `32b280c`; slide 42 thick, 44 retreating, `deck.json` untouched):* two more sliders, glacier sensitivity
 (B, × 0–2) and mid-Holocene retreat (retreating history: ice-free 10–4.5 ka down to no less
 ice than in the Little Ice Age). Rules, checks (164, all pass) and open choices in
 `docs/relief_limit.md`. The in-frame slider row is narrower and its type smaller to fit four.
