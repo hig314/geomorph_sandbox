@@ -40,7 +40,9 @@ thickness (0..1).
   failure     where R reaches T (erosion, or T falling as the ice thins) or a fracture
               steps T to or below R:  R <- T - d, then Dmg <- 0: the drop does not depend on the
               relief, the ice or the damage (user direction 2026-12-06). Until then (capped = 1)
-              R <- max(T - d, floor + (1 - dFrac)*(R - floor)). R >= floor - size*dMax;
+              R <- max(T - d, floor + (1 - dFrac)*(R - floor)). A drop that would take relief
+              off the foot of the graph is trimmed there (user direction 2026-12-07):
+              R <- max(T - d, min(Rmin, T - size*dMin));
               d from a truncated power law on size*[dMin, dMax] (its own stream); size is the
               "Landslide size" slider (2026-12-06), 1 = the sizes until then; dFrac does not scale
 
@@ -90,6 +92,8 @@ DEFAULTS = dict(
     qMean=0.025,  # mean change in buttressing between fractures (threshold units)
     qJit=0.25,    # quota spread: q uniform in qMean*(1 ± qJit)
     R0=1.3,      # above the mean relief and the ice-free threshold: a slope held up by the ice
+    Rmin=0.6,     # a landslide is trimmed so relief stays on the graph: R >= Rmin (the foot of the relief axis,
+                  # 0.55 T0 at B >= 1, + 0.05 T0; the figure passes its own), but it always takes at least size*dMin
     capped=0,     # 1: the rule until 2026-12-06, a landslide leaves relief at or above floor + (1 - dFrac)*(R - floor)
     dFrac=0.5,    # capped only: a landslide takes at most this fraction of the relief standing above the floor
     floor=0.7,    # frictional floor: broken rock still stands at its friction angle, so no landslide
@@ -167,6 +171,7 @@ def simulate(params=None):
     E = p["E"] * p["Eref"]; B = p["B"]; T0 = p["T0"]; W = p["W"]; floor = max(p["floor"], 0.0)
     Dc = max(T0 - floor, 0.0)                         # the cohesive part of the threshold: all that damage can take
     load = max(p["load"], 0.0)
+    dLo = max(p["size"], 0.01) * min(p["dMin"], p["dMax"])
     Dmg = 0.0; Draw = 0.0; acc = 0.0; q = nextQ()     # Dmg the threshold lost, Draw the damage (sum of W*q) behind it
     t = 0.0; H = ice[0][1]; Bt = B * butt(H, p)
     R = min(p["R0"], T0 + Bt)
@@ -176,6 +181,8 @@ def simulate(params=None):
         nonlocal R, Dmg, Draw
         T = T0 - Dmg + Bt
         d = nextD(); Rn = T - d
+        if not p["capped"]:
+            Rn = max(Rn, min(p["Rmin"], T - dLo))      # trimmed at the foot of the graph, but never to less than the smallest size
         if p["capped"]:
             Rn = max(Rn, floor + (1.0 - p["dFrac"]) * max(R - floor, 0.0))
         if Rn < R:

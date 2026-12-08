@@ -618,6 +618,23 @@ for the default retreating history now agrees only at its finest step: a landsli
 later landslide; a retreating history without such a tie (seed 5) converges at every step and
 carries the order check. Browser fingerprints equal Python's.
 
+**Landslides trimmed at the foot of the graph (2026-12-07, user direction).** So that the
+vertical axis never has to rescale (it followed the lowest relief for one deploy), a drop that
+would take relief below the foot of the graph is trimmed there:
+R ← max(T − d, min(Rmin, T − size·dMin)), Rmin = the foot of the relief axis + 0.05 T0 (0.6 T0
+at B ≥ 1, the model's default; the figure passes its own, lower for B < 1, where the axis has
+more room below: 0.05 T0 at × 0.5). The inner min keeps every landslide at least the smallest
+size, which also rules out a zero-drop failure; it can take relief below Rmin only where the
+threshold is within size·dMin of it (size above × 2 at B ≥ 1), and then to the foot of the
+axis at the lowest (× 3). This is a display limit in the model, not physics; `Rmin` far below
+is the untrimmed rule. Over 40 seeds of the retreating history at × 1: 13 landslides trimmed
+(of 347 with little or no ice and 190 under thick ice), mean drop 0.131 against 0.132 T0;
+relief never below 0.6 T0 at × 1 or × 2. The default records (thick and retreating) are
+unchanged. Checks (270, all pass): the rule at every failure; an untrimmed drop is the size
+drawn and a trimmed one at least the smallest size; relief never below Rmin (or floor −
+size·dMin where that is lower); Rmin far below reproduces the fingerprints of 2026-12-06; the
+shift test shifts Rmin too. Browser fingerprints equal Python's.
+
 Asserted, open to change: the ice envelope and fluctuation amplitude; B = 1 (now a slider) and the
 saturating form with Hs = 0.3; that the stress change is the change in buttressing alone (no
 lag); the near-fixed quota (0.025 ± 25 %) and W = 1; damage

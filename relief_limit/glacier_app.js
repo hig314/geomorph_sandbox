@@ -54,8 +54,8 @@
       "How much a rise in buttressing (the glacier thickening against the wall) counts towards fracturing, as a share of what an equal fall counts. At 1 loading and unloading damage the rock alike, the rule until 2026-12-06: the rock then arrives at each glacial maximum with most of its cohesion already gone, from the advance alone, at a time when the slope is growing more stable and cannot shed the damage by failing. At the default, 0.2, an advance does a fifth of the damage of a retreat of the same size, and fracturing is concentrated in the terminations and the downward half of the glacier's own fluctuations. At 0 only unloading fractures the rock. There is no healing: damage stays until a landslide removes the rock (flagged for later).", SRC, "asserted"),
     erosion: M("Erosion rate", ["dR/dt = E = (slider) × " + GL.DEFAULTS.Eref + " T<sub>0</sub> per kyr"],
       "Glacial erosion deepening the valley and so raising the relief of its walls, at a constant rate wherever there is ice: the whole record for the thick glacier, and not while the retreating glacier is gone (relief then stands still). At the default, relief would grow by 2.4 times the ice-free threshold over the 200 kyr if nothing failed. Faster erosion brings relief up to the threshold sooner after each landslide, so failures are more frequent and relief stays close to the threshold; at zero relief only falls, and only the thinning ice or fracturing can fail the slope.", SRC, "asserted"),
-    size: M("Landslide size", ["R ← T − d,   d from a power law (exponent 1) on (slider) × [" + GL.DEFAULTS.dMin + ", " + GL.DEFAULTS.dMax + "] T<sub>0</sub>"],
-      "How much relief a landslide takes. When relief meets the threshold the slope fails and relief drops to d below the threshold; d is drawn from a power law, so small landslides are common and large ones rare, and the slider multiplies the whole range (at × 1, 0.05 to 0.5 of the ice-free threshold). Larger landslides leave relief further below the threshold, so erosion takes longer to bring it back and failures are fewer: about 70, 20 and 8 over the record at × 0.2, × 1 and × 3 with the thick glacier. The size does not depend on how much relief there is, on the ice or on the damage: a wall that passes its limit may fail big whether it stands high against thick ice or low with none (until 2026-12-06 a landslide took at most half the relief above the frictional floor, which made landslides on an ice-free wall small). The setting changes nothing in the ice or the fracturing, only what each failure removes (and, by removing damaged rock sooner or later, how long damage stands). It is a setting below the frame only, with no slider in the frame: it stays constant while presenting.", SRC, "asserted"),
+    size: M("Landslide size", ["R ← max(T − d,  min(R<sub>min</sub>, T − d<sub>min</sub>)),   R<sub>min</sub> = foot of the graph + 0.05 T<sub>0</sub>", "d from a power law (exponent 1) on (slider) × [" + GL.DEFAULTS.dMin + ", " + GL.DEFAULTS.dMax + "] T<sub>0</sub>"],
+      "How much relief a landslide takes. When relief meets the threshold the slope fails and relief drops to d below the threshold; d is drawn from a power law, so small landslides are common and large ones rare, and the slider multiplies the whole range (at × 1, 0.05 to 0.5 of the ice-free threshold). Larger landslides leave relief further below the threshold, so erosion takes longer to bring it back and failures are fewer: about 70, 20 and 8 over the record at × 0.2, × 1 and × 3 with the thick glacier. The size does not depend on how much relief there is, on the ice or on the damage: a wall that passes its limit may fail big whether it stands high against thick ice or low with none (until 2026-12-06 a landslide took at most half the relief above the frictional floor, which made landslides on an ice-free wall small). The one exception keeps the graph's scale fixed: a drop that would take relief below the foot of the graph is trimmed there (it still takes at least the smallest size). That is rare at × 1 (about 1 landslide in 40 with the retreating glacier) and commoner the larger the size. The setting changes nothing in the ice or the fracturing, only what each failure removes (and, by removing damaged rock sooner or later, how long damage stands). It is a setting below the frame only, with no slider in the frame: it stays constant while presenting.", SRC, "asserted"),
     sens: M("Glacier sensitivity", ["T = T<sub>0</sub> + B·b(H) − damage,   B = (slider) × " + B_REF + " T<sub>0</sub>", "b = (1 − e<sup>−H/H<sub>s</sub></sup>) / (1 − e<sup>−1/H<sub>s</sub></sup>),   H<sub>s</sub> = 0.3"],
       "How strongly the glacier acts on the slope: B, the buttressing at the largest ice thickness, as a share of the ice-free threshold. At × 1 the thickest ice doubles the relief the wall can hold (it was × 0.5 until 2026-12-02). Everything the glacier does to the threshold scales with it: the height the threshold gains under ice and loses in a termination, and with it the weakening, because the rock fractures after a fixed amount of change in buttressing (the quota is in threshold units), so twice the sensitivity gives twice the fractures over the same ice history. At zero the glacier only erodes: the threshold is the ice-free one throughout and nothing fractures. Raise it and relief climbs higher under the glacials and more of it is left unsupported when the ice thins. The highest threshold always sits just under the top of the relief axis: up to × 1 the axis keeps its scale, so with a lower sensitivity the curves close up towards the top (clear of the cross-section); above × 1 the scale shrinks to keep the frictional floor in view. The shape of the response (H<sub>s</sub>) is not changed. The cross-section is drawn in units of the highest threshold, T<sub>0</sub> + B, so its vertical scale changes with this slider.", SRC, "asserted"),
     igr: M("Typical interglacial retreat", ["envelope(128 … 125 ka,  122 … 118 ka,  10 … 4.5 ka) = (1 − r) × 0.45,   r = slider;   0.45 = the Little Ice Age maximum (0.3 ka)", "stade at 123.5 ka:  (1 − r) × 0.45 + r × 0.28", "r = 1:  H = 0 in all three;   r = 0:  as much ice as in the Little Ice Age"],
@@ -186,8 +186,11 @@
     return ba + (bb - ba) * (t - a[0]) / (b[0] - a[0]);
   }
   function modelParams() {
-    return { W: state.weak * W_REF, E: state.erosion, B: state.sens * B_REF, size: state.size, igr: state.igr, load: state.load, R0: state.R0, seed: state.seed, ice: state.ice };
+    return { W: state.weak * W_REF, E: state.erosion, B: state.sens * B_REF, Rmin: axisFoot(state.sens * B_REF) + 0.05 * GL.DEFAULTS.T0, size: state.size, igr: state.igr, load: state.load, R0: state.R0, seed: state.seed, ice: state.ice };
   }
+
+  // the foot of the relief axis for a sensitivity B (see rebuild)
+  function axisFoot(B) { var T0 = GL.DEFAULTS.T0; return Math.min(1.1 * (T0 + B), 1.1 * (T0 + B_REF)) - REL_SPAN * T0; }
 
   function rebuild() {
     sim = GL.simulate(modelParams());
@@ -199,9 +202,9 @@
     // lifts the curves' lower side towards the top, clear of the cross-section, rather than
     // bringing the top down onto it (user direction 2026-12-06); the foot may be below zero, the
     // axis carries no values. Above B = 1 the foot stays at 0.55 T0 and the scale shrinks.
-    yMax = 1.1 * (p.T0 + p.B); yMin = Math.min(yMax, 1.1 * (p.T0 + B_REF)) - REL_SPAN * p.T0;
-    // landslides no longer stop at the floor (2026-12-06): where relief goes lower than the foot, the foot follows it
-    yMin = Math.min(yMin, d3.min(sim.path, function (v) { return v[1]; }) - 0.06 * p.T0);
+    // The axis never rescales to a landslide (user direction 2026-12-07): the model trims a drop at
+    // Rmin = axisFoot + 0.05 T0 (modelParams), so relief stays on the graph.
+    yMax = 1.1 * (p.T0 + p.B); yMin = axisFoot(p.B);
     d3.select("#stage").style("background", pal.bg);
     bg.attr("fill", pal.bg);
     axis.attr("stroke", pal.axis);
@@ -413,7 +416,7 @@
   GS.ui.tip.attach(hitRelief, function () {
     return GS.ui.curveTip("Relief", pal.rock, "solid",
       "Grows at a constant rate by glacial erosion wherever there is ice (it stands still while the glacier is gone) and drops at each landslide, to d below the threshold in force (d from a truncated power law, as in the relief figure; the Landslide size setting multiplies it). The size of a landslide does not depend on the relief or the ice: the limit the wall can stand at varies, and a wall that passes it may fail big at any height. Damage can only take the rock's cohesion, the part of the threshold above a frictional floor of 0.7 T<sub>0</sub>, so the threshold itself never falls below that floor plus the buttressing. " + sim.fails.length + " landslides in this record.",
-      "dR/dt = E with ice, 0 without;  failure where R = T:  R ← T − d");
+      "dR/dt = E with ice, 0 without;  failure where R = T:  R ← T − d, trimmed at the foot of the graph");
   });
   GS.ui.tip.attach(hitThr, function () {
     return GS.ui.curveTip("Threshold", pal.ink, "solid",

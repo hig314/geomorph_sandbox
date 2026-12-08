@@ -45,7 +45,11 @@
  *               stand at varies, and a wall that passes it may fail big at any relief). Until
  *               then (p.capped = 1) R ← max(T − d, floor + (1 − dFrac)·(R − floor)), which cut
  *               landslides short on a low, ice-free wall. The floor still bounds the damage
- *               (Dc), so T ≥ floor + B·b and R ≥ floor − size·dMax. d from a truncated
+ *               (Dc), so T ≥ floor + B·b. A drop that would take relief off the foot of the
+ *               graph is trimmed there (user direction 2026-12-07, so the axis never has to
+ *               rescale):  R ← max(T − d, min(Rmin, T − size·dMin)), Rmin the foot of the
+ *               relief axis + 0.05 T0 (passed by the figure; 0.6 T0 at B ≥ 1); the inner min
+ *               keeps every landslide at least the smallest size. d from a truncated
  *               power law on size·[dMin, dMax] (its own stream, as model.js); size is the
  *               "Landslide size" setting (2026-12-06), 1 = the sizes until then
  *
@@ -97,6 +101,8 @@
     qMean: 0.025,  // mean change in buttressing between fractures (threshold units)
     qJit: 0.25,    // quota spread: q uniform in qMean·(1 ± qJit)
     R0: 1.3,       // above the mean relief and the ice-free threshold: a slope held up by the ice
+    Rmin: 0.6,     // a landslide is trimmed so relief stays on the graph: R ≥ Rmin (the foot of the relief axis,
+                   // 0.55 T0 at B ≥ 1, + 0.05 T0; glacier_app.js passes its own), but it always takes at least size·dMin
     capped: 0,     // 1: the landslide rule until 2026-12-06 (relief kept at or above floor + (1 − dFrac)·(R − floor))
     dFrac: 0.5,    // capped only: a landslide takes at most this fraction of the relief standing above the floor
     floor: 0.7,    // frictional floor: damage takes only the cohesion above it (Dc = T0 − floor), so the
@@ -169,6 +175,7 @@
     var p = Object.assign({}, DEFAULTS, params || {});
     var ice = makeIce(p), nextD = makeSizes(p), nextQ = makeQuotas(p);
     var E = p.E * p.Eref, B = p.B, T0 = p.T0, W = p.W, floor = Math.max(p.floor, 0), load = Math.max(p.load, 0), rate;
+    var dLo = Math.max(p.size, 0.01) * Math.min(p.dMin, p.dMax);
     var Dc = Math.max(T0 - floor, 0);             // the cohesive part of the threshold: all that damage can take
     var Draw = 0, Dn;                             // Dmg the threshold lost, Draw the damage (sum of W·q) behind it
     var Dmg = 0, acc = 0, q = nextQ(), t = 0, H = ice[0][1], Bt = B * butt(H, p), Bt1, sb;
@@ -178,6 +185,7 @@
 
     function fail(cause) {
       var T = T0 - Dmg + Bt, d = nextD(), Rn = T - d;
+      if (!p.capped) Rn = Math.max(Rn, Math.min(p.Rmin, T - dLo)); // trimmed at the foot of the graph, never to less than the smallest size
       if (p.capped) Rn = Math.max(Rn, floor + (1 - p.dFrac) * Math.max(R - floor, 0));
       if (Rn < R) {
         fails.push({ t: t, from: R, to: Rn, d: d, lim: T, dmg: Dmg, cause: cause });
