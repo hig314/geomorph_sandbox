@@ -635,6 +635,20 @@ drawn and a trimmed one at least the smallest size; relief never below Rmin (or 
 size·dMin where that is lower); Rmin far below reproduces the fingerprints of 2026-12-06; the
 shift test shifts Rmin too. Browser fingerprints equal Python's.
 
+**Fracture marks fade out at zero weakening (2026-12-07, user direction).** Drawing only: the
+heavy marks on the threshold are drawn at an opacity of weakening / 0.25 (full from × 0.25 up)
+and not at all at × 0, where each fracture takes nothing off the threshold and showed as a
+dot. The model still counts the fractures (they depend on the ice, not on W); the readout
+below the frame still gives their number.
+
+**Erosion rate slider exponential (2026-12-07, user direction).** The in-frame slider's travel
+u in 0–1 is the logarithm of the rate: E = 0.02·150^u (× 0.02 to × 3, × 1 at u = 0.78), to two
+significant figures, so it is finer the lower the rate and never reaches zero. The quantity,
+its name in the address (`erosion`, the multiple itself) and the control below the frame are
+unchanged in kind, so saved addresses and the deck editor's Settings… panel read as before;
+the control below the frame stays linear, now from 0.02 (it was 0) in steps of 0.01. An address
+with `erosion=0` is read as 0.02. The model still takes E = 0 (checked in Python).
+
 Asserted, open to change: the ice envelope and fluctuation amplitude; B = 1 (now a slider) and the
 saturating form with Hs = 0.3; that the stress change is the change in buttressing alone (no
 lag); the near-fixed quota (0.025 ± 25 %) and W = 1; damage

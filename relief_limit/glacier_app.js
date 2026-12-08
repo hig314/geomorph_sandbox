@@ -49,11 +49,11 @@
   var SRC = "relief_limit/glacier_model.js · py/test_glacier_buttress.py";
   var m = {
     weak: M("Weakening", ["stress change since the last fracture = change in buttressing:  S = ∫ w·|d(B·b)/dt| dt,   w = 1 while it falls (unloading),  w = " + GL.DEFAULTS.load + " while it rises (loading; the control below)", "fracture when S reaches q,  q = 0.025 × (1 ± 0.25, uniform):  D ← D + W·q", "W = (slider) × " + W_REF + ",   T = T<sub>0</sub> − D<sub>c</sub>·(1 − e<sup>−D/D<sub>c</sub></sup>) + B·b(H),   D<sub>c</sub> = T<sub>0</sub> − floor"],
-      "How much the rock beside the glacier is weakened by changes in the support the ice gives it. Every change in buttressing changes the stress in the rock: a fall (the ice thinning, the wall losing support) counts in full, a rise (the ice thickening against the wall) for a fifth as much, since loading presses the rock together and does far less damage than unloading (Weakening while loading, below). The change accumulates until the rock fractures, after a nearly fixed amount, and the threshold then steps down by W times that amount. So the steps are small and regular, and they follow the buttressing: frequent where the ice is thin and its support changes fast (the terminations, the interglacials, the final plunge), rare under thick ice, whose fluctuations hardly change the support. The damage stays until a landslide removes the damaged rock, after which the threshold is back to its buttressed value. At × 1 the threshold loses as much to damage as the buttressing has fallen (plus a fifth of what it has risen) since the last landslide, until most of the cohesion is gone: each fracture takes a share of the cohesion that is left, so the steps shrink as damage builds up and are large again after a landslide. At zero the threshold is set by buttressing alone and failures come only where erosion reaches it or the ice thins under the relief; raise it and failures come earlier, at lower relief, and more of them are set off by a fracture.", SRC, "asserted"),
+      "How much the rock beside the glacier is weakened by changes in the support the ice gives it. Every change in buttressing changes the stress in the rock: a fall (the ice thinning, the wall losing support) counts in full, a rise (the ice thickening against the wall) for a fifth as much, since loading presses the rock together and does far less damage than unloading (Weakening while loading, below). The change accumulates until the rock fractures, after a nearly fixed amount, and the threshold then steps down by W times that amount. So the steps are small and regular, and they follow the buttressing: frequent where the ice is thin and its support changes fast (the terminations, the interglacials, the final plunge), rare under thick ice, whose fluctuations hardly change the support. The damage stays until a landslide removes the damaged rock, after which the threshold is back to its buttressed value. At × 1 the threshold loses as much to damage as the buttressing has fallen (plus a fifth of what it has risen) since the last landslide, until most of the cohesion is gone: each fracture takes a share of the cohesion that is left, so the steps shrink as damage builds up and are large again after a landslide. At zero the threshold is set by buttressing alone and failures come only where erosion reaches it or the ice thins under the relief; raise it and failures come earlier, at lower relief, and more of them are set off by a fracture. The heavy marks on the threshold are the fractures; they fade out as the slider nears zero (below × 0.25) and are not drawn at zero, where a fracture takes nothing off the threshold.", SRC, "asserted"),
     load: M("Weakening while loading", ["S = ∫ w·|d(B·b)/dt| dt,   w = 1 where d(B·b)/dt < 0,   w = (slider) where d(B·b)/dt > 0"],
       "How much a rise in buttressing (the glacier thickening against the wall) counts towards fracturing, as a share of what an equal fall counts. At 1 loading and unloading damage the rock alike, the rule until 2026-12-06: the rock then arrives at each glacial maximum with most of its cohesion already gone, from the advance alone, at a time when the slope is growing more stable and cannot shed the damage by failing. At the default, 0.2, an advance does a fifth of the damage of a retreat of the same size, and fracturing is concentrated in the terminations and the downward half of the glacier's own fluctuations. At 0 only unloading fractures the rock. There is no healing: damage stays until a landslide removes the rock (flagged for later).", SRC, "asserted"),
     erosion: M("Erosion rate", ["dR/dt = E = (slider) × " + GL.DEFAULTS.Eref + " T<sub>0</sub> per kyr"],
-      "Glacial erosion deepening the valley and so raising the relief of its walls, at a constant rate wherever there is ice: the whole record for the thick glacier, and not while the retreating glacier is gone (relief then stands still). At the default, relief would grow by 2.4 times the ice-free threshold over the 200 kyr if nothing failed. Faster erosion brings relief up to the threshold sooner after each landslide, so failures are more frequent and relief stays close to the threshold; at zero relief only falls, and only the thinning ice or fracturing can fail the slope.", SRC, "asserted"),
+      "Glacial erosion deepening the valley and so raising the relief of its walls, at a constant rate wherever there is ice: the whole record for the thick glacier, and not while the retreating glacier is gone (relief then stands still). At the default, relief would grow by 2.4 times the ice-free threshold over the 200 kyr if nothing failed. Faster erosion brings relief up to the threshold sooner after each landslide, so failures are more frequent and relief stays close to the threshold; at the lowest rates relief hardly grows, and only the thinning ice or fracturing fails the slope. The slider in the frame is exponential: equal travel multiplies the rate by the same factor, from × 0.02 to × 3 (× 1 a little past three quarters of the way), so it is finer the lower the rate and never reaches zero. The control below the frame is the same quantity on a linear scale.", SRC, "asserted"),
     size: M("Landslide size", ["R ← max(T − d,  min(R<sub>min</sub>, T − d<sub>min</sub>)),   R<sub>min</sub> = foot of the graph + 0.05 T<sub>0</sub>", "d from a power law (exponent 1) on (slider) × [" + GL.DEFAULTS.dMin + ", " + GL.DEFAULTS.dMax + "] T<sub>0</sub>"],
       "How much relief a landslide takes. When relief meets the threshold the slope fails and relief drops to d below the threshold; d is drawn from a power law, so small landslides are common and large ones rare, and the slider multiplies the whole range (at × 1, 0.05 to 0.5 of the ice-free threshold). Larger landslides leave relief further below the threshold, so erosion takes longer to bring it back and failures are fewer: about 70, 20 and 8 over the record at × 0.2, × 1 and × 3 with the thick glacier. The size does not depend on how much relief there is, on the ice or on the damage: a wall that passes its limit may fail big whether it stands high against thick ice or low with none (until 2026-12-06 a landslide took at most half the relief above the frictional floor, which made landslides on an ice-free wall small). The one exception keeps the graph's scale fixed: a drop that would take relief below the foot of the graph is trimmed there (it still takes at least the smallest size). That is rare at × 1 (about 1 landslide in 40 with the retreating glacier) and commoner the larger the size. The setting changes nothing in the ice or the fracturing, only what each failure removes (and, by removing damaged rock sooner or later, how long damage stands). It is a setting below the frame only, with no slider in the frame: it stays constant while presenting.", SRC, "asserted"),
     sens: M("Glacier sensitivity", ["T = T<sub>0</sub> + B·b(H) − damage,   B = (slider) × " + B_REF + " T<sub>0</sub>", "b = (1 − e<sup>−H/H<sub>s</sub></sup>) / (1 − e<sup>−1/H<sub>s</sub></sup>),   H<sub>s</sub> = 0.3"],
@@ -81,7 +81,7 @@
   var specs = [
     { id: "weak", label: "Weakening", type: "range", val: 1, min: 0, max: 3, step: 0.05, fmt: function (v) { return "× " + v.toFixed(2); }, group: "Glacier", method: m.weak },
     { id: "load", label: "Weakening while loading", type: "range", val: GL.DEFAULTS.load, min: 0, max: 1, step: 0.05, fmt: function (v) { return "× " + v.toFixed(2); }, group: "Glacier", method: m.load },
-    { id: "erosion", label: "Erosion rate", type: "range", val: 1, min: 0, max: 3, step: 0.05, fmt: function (v) { return "× " + v.toFixed(2); }, group: "Glacier", method: m.erosion },
+    { id: "erosion", label: "Erosion rate", type: "range", val: 1, min: 0.02, max: 3, step: 0.01, fmt: function (v) { return "× " + v.toFixed(2); }, group: "Glacier", method: m.erosion },
     { id: "sens", label: "Glacier sensitivity", type: "range", val: 1, min: 0, max: 2, step: 0.05, fmt: function (v) { return "× " + v.toFixed(2); }, group: "Glacier", method: m.sens },
     { id: "size", label: "Landslide size", type: "range", val: 1, min: 0.2, max: 3, step: 0.05, fmt: function (v) { return "× " + v.toFixed(2); }, group: "Glacier", method: m.size },
     { id: "igr", label: "Typical interglacial retreat", type: "range", val: 1, min: 0, max: 1, step: 0.05, fmt: igrFmt, group: "Glacier", method: m.igr },
@@ -150,7 +150,7 @@
   // the threshold, drawn as app.js draws the step-7 limit: up to the cursor and level beyond it
   // (as it stands now), thin and black; its steps down at fractures drawn thick on top
   var thrLine = svg.append("path").attr("fill", "none").attr("stroke-width", WL);
-  var fracG = svg.append("g");
+  var fracG = svg.append("g"), FRAC_FADE = 0.25;
   var thrLab = svg.append("text").attr("x", X1 + 18).attr("font-size", 34).attr("dy", "0.34em").text("Threshold");
   function hit(node) {
     return svg.append(node).attr("fill", "none").attr("stroke", "transparent").attr("stroke-width", 28)
@@ -230,6 +230,9 @@
       .attr("x1", function (d) { return x(d.t); }).attr("x2", function (d) { return x(d.t); })
       .attr("y1", function (d) { return y(d.from); }).attr("y2", function (d) { return y(d.to); })
       .attr("stroke", pal.ink).attr("stroke-width", WS).attr("stroke-linecap", "round");
+    // The fracture marks fade out as weakening goes to zero (user direction 2026-12-07): a fracture
+    // that takes nothing off the threshold would otherwise still show as a dot. Full from × FRAC_FADE up.
+    fracG.attr("opacity", Math.min(1, state.weak / FRAC_FADE)).style("display", state.weak > 0 ? null : "none");
     var dRel = poly(sim.path, y);
     relief.attr("stroke", pal.rock).attr("d", dRel); relLab.attr("fill", pal.rock); hitRelief.attr("d", dRel);
     secStates = GL.sectionStates(sim);
@@ -381,7 +384,8 @@
   var frame = slide.append("div").attr("id", "frame-controls");
   var frameCtl = [
     { id: "weak", label: "Weakening", fmt: function (v) { return "× " + v.toFixed(2); } },
-    { id: "erosion", label: "Erosion rate", fmt: function (v) { return "× " + v.toFixed(2); } },
+    // exp: the slider's travel is the logarithm of the rate (user direction 2026-12-07), finer the lower it is, never zero
+    { id: "erosion", label: "Erosion rate", exp: true, fmt: function (v) { return "× " + v.toFixed(2); } },
     { id: "sens", label: "Glacier sensitivity", fmt: function (v) { return "× " + v.toFixed(2); } },
     // landslide size is not here (user direction 2026-12-06): a setting below the frame, constant while presenting
     { id: "igr", label: "Typical interglacial retreat", fmt: igrFmt, only: "retreat", w: 22 } // the retreating history only; a long label
@@ -392,8 +396,11 @@
     var head = box.append("span").attr("class", "fc-head");
     head.append("span").text(fc.label);
     fc.val = head.append("span").attr("class", "fc-val");
-    fc.inp = box.append("input").attr("type", "range").attr("min", c.min).attr("max", c.max).attr("step", c.step)
-      .on("input", function () { state[fc.id] = +this.value; controls.refresh(); onChange(fc.id); })
+    // exp: position u in [0, 1] ↔ value min·(max/min)^u, to two significant figures
+    fc.toVal = fc.exp ? function (u) { return Math.max(c.min, Math.min(c.max, +(c.min * Math.pow(c.max / c.min, u)).toPrecision(2))); } : function (u) { return u; };
+    fc.toPos = fc.exp ? function (v) { return Math.log(Math.max(v, c.min) / c.min) / Math.log(c.max / c.min); } : function (v) { return v; };
+    fc.inp = box.append("input").attr("type", "range").attr("min", fc.exp ? 0 : c.min).attr("max", fc.exp ? 1 : c.max).attr("step", fc.exp ? 0.005 : c.step)
+      .on("input", function () { state[fc.id] = fc.toVal(+this.value); controls.refresh(); onChange(fc.id); })
       .on("change", function () { this.blur(); }); // hand the keys back to the slide
   });
   // Replay, in the frame (so a slide has it too): right of "Time", level with the sliders.
@@ -407,7 +414,9 @@
       .style("--fc-text", pal.text).style("--fc-line", pal.axis).style("--fc-ink", pal.ink);
     frameCtl.forEach(function (fc) {
       fc.box.style("display", fc.only && fc.only !== state.ice ? "none" : null);
-      fc.inp.property("value", state[fc.id]); fc.val.text(fc.fmt(state[fc.id]));
+      // while an exp slider is being dragged its thumb stays where the hand put it (the value is rounded)
+      if (!(fc.exp && document.activeElement === fc.inp.node() && fc.toVal(+fc.inp.property("value")) === state[fc.id])) fc.inp.property("value", fc.toPos(state[fc.id]));
+      fc.val.text(fc.fmt(state[fc.id]));
     });
   }
 
